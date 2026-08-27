@@ -1,0 +1,11 @@
+{
+  "name": "GUTABARWAKWANGE",
+  "description": "A comprehensive Christian digital platform for Bible reading, prayer requests, live prayer, Christian community social feed, devotionals, events, messaging, and admin management in Kinyarwanda and English.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

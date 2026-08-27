@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --primary-blue: #123a73;
+    --primary-blue-dark: #0a2246;
+    --accent-gold: #d4af37;
+    --accent-gold-light: #f3e5ab;
+    --bg-light: #f7f9fc;
+    --bg-dark: #07111f;
+    --text-main: #172033;
+    --success: #1e8e5a;
+    --warning: #e5a11b;
+    --error: #d64545;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    color: var(--text-main);
+    background-color: var(--bg-light);
+    overflow-x: hidden;
+  }
+
+  .dark body,
+  body.dark {
+    background-color: var(--bg-dark);
+    color: #e2e8f0;
+  }
+}
+
+/* Custom smooth scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(18, 58, 115, 0.2);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(18, 58, 115, 0.4);
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.2);
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.4);
+}
+
+/* Faith subtle gold shimmer */
+@keyframes goldPulse {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 1; filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.4)); }
+}
+
+.gold-glow {
+  animation: goldPulse 4s ease-in-out infinite;
+}
