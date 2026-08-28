@@ -37,9 +37,12 @@ import {
   Phone,
   Mail,
   FileText,
-  Cross
+  Cross,
+  Trophy,
+  Globe
 } from 'lucide-react';
-import revSaraImg from '../assets/images/rev_sara_niyigena.jpg';
+
+const revSaraImg = '/rev_sara_niyigena.jpg';
 
 interface BottomNavProps {
   isOpenMobileMenu?: boolean;
@@ -66,7 +69,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     toggleTheme,
     readingStreak,
     globalSearchQuery,
-    setGlobalSearchQuery
+    setGlobalSearchQuery,
+    language,
+    setLanguage,
+    t
   } = useApp();
 
   const [drawerSearch, setDrawerSearch] = useState('');
@@ -121,6 +127,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       items: [
         { id: 'prayer', label: 'Ibyifuzo by\'Amasengesho', sub: 'Sangiza icyifuzo cyangwa sengera abandi', icon: HeartHandshake, color: 'text-rose-500', enabled: featureFlags?.prayerCenter ?? true },
         { id: 'live', label: 'Live Prayer (Ako kanya)', sub: 'Amasengesho y\'ako kanya n\'abakirisito', icon: Radio, color: 'text-red-500', badge: 'LIVE', enabled: featureFlags?.liveStreaming ?? true },
+        { id: 'roles', label: 'Abayobozi n\'Inshingano (Roles Directory)', sub: 'Pastors, Moderators, Evangelists, Content Managers', icon: Users, color: 'text-purple-500', enabled: true },
+        { id: 'leaderboard', label: 'Urutonde rw\'Umurava (Leaderboard & Ranks)', sub: 'Amanota, Tiers, Ibihembo & Rankings', icon: Trophy, color: 'text-amber-500', enabled: true },
         { id: 'social', label: 'Ubumwe bw\'Abakirisito (Social Feed)', sub: 'Ubuhamya, amashimwe n\'inyandiko', icon: Users, color: 'text-sky-500', enabled: true },
         { id: 'messages', label: 'Ubutumwa (Direct Messages)', sub: 'Ganira mu ibanga n\'abavandimwe', icon: MessageSquare, color: 'text-indigo-500', enabled: featureFlags?.messaging ?? true },
         { id: 'communities', label: 'Amatsinda (Communities)', sub: 'Amatsinda yo gusenga & kwiga Bibiliya', icon: Compass, color: 'text-teal-500', enabled: featureFlags?.communities ?? true },
@@ -238,6 +246,15 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1.5">
+                  {/* Language switch button in drawer */}
+                  <button
+                    onClick={() => setLanguage(language === 'rw' ? 'en' : 'rw')}
+                    className="px-2 py-1 rounded-xl text-xs font-black bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:border-amber-400 transition-colors"
+                    title={language === 'rw' ? "Switch to English" : "Hindura mu Kinyarwanda"}
+                  >
+                    {language === 'rw' ? '🇷🇼 KIN' : '🇬🇧 ENG'}
+                  </button>
+
                   {/* Theme Toggle in drawer header */}
                   <button
                     onClick={toggleTheme}

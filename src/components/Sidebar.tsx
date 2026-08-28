@@ -141,23 +141,21 @@ export const Sidebar: React.FC = () => {
 
       {/* Bottom section: User Profile Snippet & Admin */}
       <div className="pt-3 border-t border-white/10 space-y-2">
-        {isAdminOrStaff && (
-          <button
-            id="sidebar-admin-portal-btn"
-            onClick={() => setCurrentView('admin')}
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
-              currentView === 'admin'
-                ? 'bg-[#D4AF37] text-[#123A73]'
-                : 'text-amber-300 bg-amber-500/10 hover:bg-amber-500/20'
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <ShieldAlert className="h-3.5 w-3.5" />
-              <span>Admin Portal</span>
-            </div>
-            <ChevronRight className="h-3.5 w-3.5 opacity-60" />
-          </button>
-        )}
+        <button
+          id="sidebar-admin-portal-btn"
+          onClick={() => setCurrentView('admin')}
+          className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
+            currentView === 'admin'
+              ? 'bg-[#D4AF37] text-[#123A73]'
+              : 'text-amber-300 bg-amber-500/10 hover:bg-amber-500/20'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="h-3.5 w-3.5" />
+            <span>Admin Suite</span>
+          </div>
+          <ChevronRight className="h-3.5 w-3.5 opacity-60" />
+        </button>
 
         {/* Sleek User Profile Badge */}
         <div

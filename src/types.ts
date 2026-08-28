@@ -3,7 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export type UserRole = 'SUPER_ADMIN' | 'ADMIN' | 'MODERATOR' | 'PASTOR' | 'CONTENT_MANAGER' | 'USER';
+export type UserRole = 'SUPER_ADMIN' | 'ADMIN' | 'MODERATOR' | 'PASTOR' | 'EVANGELIST' | 'CONTENT_MANAGER' | 'USER';
+
+export type RankTier = 'CHAMPION' | 'DIAMOND' | 'GOLD' | 'SILVER' | 'BRONZE' | 'AMBASSADOR' | 'SERVANT';
 
 export interface UserProfile {
   id: string;
@@ -21,9 +23,17 @@ export interface UserProfile {
   prayersJoinedCount: number;
   joinedAt: string;
   lastActive: string;
+  phone?: string;
+  // Community Ranking & Spiritual Progress
+  rankScore?: number;
+  rankLevel?: number;
+  rankTier?: RankTier;
+  badges?: string[];
+  adminEndorsement?: string;
+  manualRankOverride?: number;
 }
 
-export type BibleTranslation = 'BY' | 'KJV' | 'WEB' | 'FR_LSG';
+export type BibleTranslation = 'BY' | 'BN' | 'KJV' | 'WEB' | 'FR_LSG';
 
 export interface BibleVersion {
   id: BibleTranslation;
@@ -32,6 +42,7 @@ export interface BibleVersion {
   language: string;
   publicDomain: boolean;
   copyrightNotice: string;
+  description?: string;
 }
 
 export interface BibleBook {
@@ -45,7 +56,28 @@ export interface BibleBook {
   totalChapters: number;
   chaptersCount?: number;
   order: number;
-  category: 'Amategeko' | 'Amateka' | 'Inyandiko' | 'Abahanuzi' | 'Ubutumwa' | 'Ibyakozwe' | 'Inzandiko' | 'Ibyahishuwe';
+  category: 'Amategeko' | 'Amateka' | 'Inyandiko' | 'Abahanuzi' | 'Ubutumwa' | 'Ibyakozwe' | 'Inzandiko' | 'Ibyahishuwe' | 'Deuterocanon';
+  isCatholicCanon?: boolean;
+}
+
+export type AdPlacement = 'BANNER' | 'FEED' | 'BIBLE' | 'SIDEBAR' | 'POPUP';
+
+export interface AdItem {
+  id: string;
+  title: string;
+  description: string;
+  imageUrl?: string;
+  badgeText?: string;
+  linkUrl?: string;
+  targetUrl?: string;
+  phoneNumber?: string;
+  phone?: string;
+  sponsorName?: string;
+  placement: AdPlacement;
+  isActive: boolean;
+  createdAt: string;
+  clicksCount: number;
+  viewsCount?: number;
 }
 
 export interface BibleVerse {
@@ -185,6 +217,7 @@ export interface Conversation {
   name?: string;
   members: UserProfile[];
   participants?: UserProfile[];
+  messages?: Message[];
   lastMessage?: Message;
   updatedAt: string;
   unreadCount?: number;
@@ -352,3 +385,4 @@ export interface AiChatMessage {
   topics?: string[];
   timestamp: string;
 }
+

@@ -7,6 +7,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { BIBLE_BOOKS, SAMPLE_VERSES } from '../data/seedData';
 import { BibleVerse, BibleBook, BibleTranslation } from '../types';
+import { AdPlacement } from './AdPlacement';
 import {
   BookOpen,
   Search,
@@ -39,6 +40,7 @@ export const BibleReader: React.FC = () => {
     setSelectedVerseForReader,
     toggleBookmark,
     isBookmarked,
+    isVerseBookmarked,
     setCurrentView,
     setIsAiModalOpen,
     setAiInitialPrompt,
@@ -67,10 +69,10 @@ export const BibleReader: React.FC = () => {
     }
   }, [selectedVerseForReader]);
 
-  const currentBook = BIBLE_BOOKS.find(b => b.id === selectedBookId) || BIBLE_BOOKS[12]; // Default to Zaburi
-  const totalChapters = currentBook.totalChapters || currentBook.chaptersCount || 150;
-  const bookNameRw = currentBook.nameKinyarwanda || currentBook.nameRw || 'Zaburi';
-  const bookNameEn = currentBook.nameEnglish || currentBook.nameEn || 'Psalms';
+  const currentBook = (BIBLE_BOOKS || []).find(b => b.id === selectedBookId) || BIBLE_BOOKS[12] || BIBLE_BOOKS[0];
+  const totalChapters = currentBook?.totalChapters || currentBook?.chaptersCount || 150;
+  const bookNameRw = currentBook?.nameKinyarwanda || currentBook?.nameRw || 'Zaburi';
+  const bookNameEn = currentBook?.nameEnglish || currentBook?.nameEn || 'Psalms';
 
   // Filter or generate verses for the chapter
   const versesForChapter: BibleVerse[] = SAMPLE_VERSES.filter(
@@ -272,7 +274,12 @@ export const BibleReader: React.FC = () => {
         {/* Verses Grid */}
         <div className={`space-y-4 ${fontFamily === 'serif' ? 'font-serif' : 'font-sans'}`} style={{ fontSize: `${fontSize}px` }}>
           {displayVerses.map((verse) => {
-            const isBookmarkedVerse = isBookmarked(verse.id);
+            const isBookmarkedVerse =
+              typeof isBookmarked === 'function'
+                ? isBookmarked(verse.id)
+                : typeof isVerseBookmarked === 'function'
+                ? isVerseBookmarked(verse.id)
+                : false;
             const isMenuOpen = activeVerseMenuId === verse.id;
 
             return (
@@ -369,6 +376,9 @@ export const BibleReader: React.FC = () => {
             );
           })}
         </div>
+
+        {/* Bible Ad & Announcement Placement */}
+        <AdPlacement placement="BIBLE" className="my-6" />
 
         {/* Chapter Navigation Bottom Pagination */}
         <div className="pt-8 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4 font-sans">

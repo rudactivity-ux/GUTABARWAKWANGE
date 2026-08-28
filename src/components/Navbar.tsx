@@ -22,7 +22,10 @@ import {
   Flame,
   MessageSquare,
   LogOut,
-  ChevronDown
+  ChevronDown,
+  Globe,
+  Trophy,
+  Users
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -51,7 +54,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileMenu = () => {} }) =
     isPlayingAudio,
     setIsPlayingAudio,
     isMobileMenuOpen,
-    toggleMobileMenu
+    toggleMobileMenu,
+    setIsAuthModalOpen,
+    setAuthModalMode,
+    language,
+    setLanguage,
+    t
   } = useApp();
 
   const [showNotifMenu, setShowNotifMenu] = useState(false);
@@ -147,8 +155,19 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileMenu = () => {} }) =
             className="flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-[#D4AF37] border border-amber-100 dark:bg-amber-950/40 dark:border-amber-900/50 rounded-full text-xs font-bold tracking-tight cursor-pointer hover:bg-amber-100/60 dark:hover:bg-amber-900/40 transition-colors"
           >
             <span>🔥</span>
-            <span>{readingStreak} DAYS STREAK</span>
+            <span>{readingStreak} {language === 'en' ? 'DAYS STREAK' : 'IMINSI'}</span>
           </div>
+
+          {/* Language Switcher Pill */}
+          <button
+            id="language-toggle-btn"
+            onClick={() => setLanguage(language === 'rw' ? 'en' : 'rw')}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-amber-400 dark:hover:border-amber-400 transition-colors"
+            title={language === 'rw' ? 'Hindura mu Cyongereza (English)' : 'Hindura mu Kinyarwanda'}
+          >
+            <Globe className="h-3.5 w-3.5 text-amber-500" />
+            <span>{language === 'rw' ? '🇷🇼 KIN' : '🇬🇧 ENG'}</span>
+          </button>
 
           {/* AI Assistant Quick Pill */}
           <button
@@ -298,6 +317,56 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileMenu = () => {} }) =
                   </button>
 
                   <button
+                    id="menu-open-register-btn"
+                    onClick={() => {
+                      setAuthModalMode('register');
+                      setIsAuthModalOpen(true);
+                      setShowUserMenu(false);
+                    }}
+                    className="w-full text-left px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center gap-2.5 text-emerald-600 dark:text-emerald-400 font-bold"
+                  >
+                    <Sparkles className="h-4 w-4 text-emerald-500" />
+                    Fungura Konti Nshya (Pastor, Evangelist, User)
+                  </button>
+
+                  <button
+                    id="menu-open-login-btn"
+                    onClick={() => {
+                      setAuthModalMode('login');
+                      setIsAuthModalOpen(true);
+                      setShowUserMenu(false);
+                    }}
+                    className="w-full text-left px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center gap-2.5 text-blue-600 dark:text-blue-400 font-bold"
+                  >
+                    <User className="h-4 w-4 text-blue-500" />
+                    Kwinjira Muri Konti (Login)
+                  </button>
+
+                  <button
+                    id="menu-roles-directory-btn"
+                    onClick={() => {
+                      setCurrentView('roles');
+                      setShowUserMenu(false);
+                    }}
+                    className="w-full text-left px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center gap-2.5 text-slate-700 dark:text-slate-200"
+                  >
+                    <Users className="h-4 w-4 text-purple-500" />
+                    <span>{t('rolesDirectory')}</span>
+                  </button>
+
+                  <button
+                    id="menu-leaderboard-btn"
+                    onClick={() => {
+                      setCurrentView('leaderboard');
+                      setShowUserMenu(false);
+                    }}
+                    className="w-full text-left px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center gap-2.5 text-slate-700 dark:text-slate-200"
+                  >
+                    <Trophy className="h-4 w-4 text-amber-500" />
+                    <span>{t('leaderboard')}</span>
+                  </button>
+
+                  <button
                     id="menu-saved-verses-btn"
                     onClick={() => {
                       setCurrentView('saved');
@@ -306,22 +375,20 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileMenu = () => {} }) =
                     className="w-full text-left px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center gap-2.5 text-slate-700 dark:text-slate-200"
                   >
                     <BookOpen className="h-4 w-4 text-emerald-600" />
-                    Imirongo Nabitse & Inoti
+                    {t('savedVerses')}
                   </button>
 
-                  {isAdminOrStaff && (
-                    <button
-                      id="menu-admin-portal-btn"
-                      onClick={() => {
-                        setCurrentView('admin');
-                        setShowUserMenu(false);
-                      }}
-                      className="w-full text-left px-4 py-2 bg-amber-500/10 hover:bg-amber-500/20 flex items-center gap-2.5 text-amber-900 dark:text-amber-300 font-semibold"
-                    >
-                      <ShieldCheck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                      Ikigo cy'Ubuyobozi (Admin Portal)
-                    </button>
-                  )}
+                  <button
+                    id="menu-admin-portal-btn"
+                    onClick={() => {
+                      setCurrentView('admin');
+                      setShowUserMenu(false);
+                    }}
+                    className="w-full text-left px-4 py-2 bg-amber-500/10 hover:bg-amber-500/20 flex items-center gap-2.5 text-amber-900 dark:text-amber-300 font-semibold"
+                  >
+                    <ShieldCheck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                    Ikigo cy'Ubuyobozi (Admin Suite)
+                  </button>
 
                   {/* Fast Switch Demo Persona */}
                   <div className="px-4 pt-3 pb-1 border-t border-slate-100 dark:border-slate-800 mt-1">

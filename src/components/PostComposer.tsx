@@ -136,26 +136,50 @@ export const PostComposer: React.FC<PostComposerProps> = ({ onSuccess }) => {
           </div>
         )}
 
-        {/* Attached Image URL Input */}
+        {/* Attached Image Section with direct File Upload and Preview */}
         {showImageInput && (
-          <div className="p-3 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/50 flex items-center gap-2">
-            <Image className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
-            <input
-              id="attach-image-url-input"
-              type="text"
-              placeholder="Shyiramo ifoto (URL) cyangwa hitamo mu makoraniro..."
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              className="flex-1 bg-transparent text-xs text-slate-900 dark:text-slate-100 focus:outline-none"
-            />
-            <button
-              type="button"
-              id="remove-image-btn"
-              onClick={() => setShowImageInput(false)}
-              className="text-slate-400 hover:text-slate-600"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+          <div className="p-3.5 rounded-2xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-blue-900 dark:text-blue-300 flex items-center gap-1.5">
+                <Image className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <span>Shyiraho Ifoto (Upload Photo)</span>
+              </span>
+              <button
+                type="button"
+                id="remove-image-btn"
+                onClick={() => {
+                  setShowImageInput(false);
+                  setImageUrl('');
+                }}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center gap-3">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      setImageUrl(reader.result as string);
+                    };
+                    reader.readAsDataURL(file);
+                  }
+                }}
+                className="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#123A73] file:text-white dark:file:bg-amber-400 dark:file:text-slate-950 cursor-pointer"
+              />
+
+              {imageUrl && (
+                <div className="relative h-16 w-24 rounded-xl overflow-hidden border border-blue-400/50 shadow-sm shrink-0">
+                  <img src={imageUrl} alt="Preview" className="h-full w-full object-cover" />
+                </div>
+              )}
+            </div>
           </div>
         )}
 

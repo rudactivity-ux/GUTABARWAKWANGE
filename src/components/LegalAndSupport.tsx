@@ -28,7 +28,8 @@ import {
   Cross
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import revSaraImg from '../assets/images/rev_sara_niyigena.jpg';
+
+const revSaraImg = '/rev_sara_niyigena.jpg';
 
 interface LegalAndSupportProps {
   initialTab?: 'ABOUT' | 'SUPPORT' | 'GUIDELINES' | 'GIVING' | 'FAQ' | 'TERMS';

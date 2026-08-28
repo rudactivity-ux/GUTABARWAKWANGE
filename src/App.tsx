@@ -25,6 +25,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { LegalAndSupport } from './components/LegalAndSupport';
 import { AiAssistantModal } from './components/AiAssistantModal';
 import { PostComposer } from './components/PostComposer';
+import { AuthModal } from './components/AuthModal';
 import {
   Sparkles,
   BookOpen,
@@ -179,6 +180,9 @@ const AppContent: React.FC = () => {
 
       {/* AI Assistant Modal */}
       <AiAssistantModal />
+
+      {/* Auth Modal for User/Pastor/Evangelist and Admin Login */}
+      <AuthModal />
 
       {/* Footer */}
       <footer className="bg-white dark:bg-[#0A182E] border-t border-slate-200/80 dark:border-slate-800/80 pt-10 pb-24 lg:pb-12 mt-16 text-xs text-slate-500 dark:text-slate-400">

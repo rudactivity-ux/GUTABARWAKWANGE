@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import {
   Radio,
@@ -21,7 +21,9 @@ import {
   Share2,
   Lock,
   MessageSquare,
-  HeartHandshake
+  HeartHandshake,
+  Smile,
+  ShieldCheck
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -32,7 +34,9 @@ export const LivePrayer: React.FC = () => {
     liveChat,
     sendLiveChatMessage,
     toggleHostLive,
-    pinLiveMessage
+    pinLiveMessage,
+    language,
+    t
   } = useApp();
 
   const [activeRoomId, setActiveRoomId] = useState<string>(liveRooms[0]?.id || 'live_1');
@@ -40,16 +44,24 @@ export const LivePrayer: React.FC = () => {
   const [isPrayerMode, setIsPrayerMode] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isVideoOff, setIsVideoOff] = useState(false);
+  const chatMessagesEndRef = useRef<HTMLDivElement>(null);
 
-  const activeRoom = liveRooms.find(r => r.id === activeRoomId) || liveRooms[0];
-  const roomMessages = liveChat.filter(m => m.roomId === activeRoom.id);
+  const activeRoom = (liveRooms || []).find(r => r.id === activeRoomId) || (liveRooms || [])[0];
+  const roomMessages = activeRoom ? (liveChat || []).filter(m => m.roomId === activeRoom.id) : [];
   const pinnedMessage = roomMessages.find(m => m.isPinned);
 
-  const isHost = activeRoom.host.id === currentUser.id || ['SUPER_ADMIN', 'ADMIN', 'PASTOR'].includes(currentUser.role);
+  const isHost =
+    activeRoom?.host?.id === currentUser?.id ||
+    ['SUPER_ADMIN', 'ADMIN', 'PASTOR'].includes(currentUser?.role || '');
+
+  // Auto-scroll chat to bottom
+  useEffect(() => {
+    chatMessagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [roomMessages.length]);
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!chatInput.trim()) return;
+    if (!chatInput.trim() || !activeRoom) return;
 
     sendLiveChatMessage(activeRoom.id, chatInput, isPrayerMode);
     setChatInput('');
@@ -62,6 +74,16 @@ export const LivePrayer: React.FC = () => {
         colors: ['#D4AF37', '#1E8E5A']
       });
     }
+  };
+
+  const sendQuickPhrase = (phrase: string, isPrayer: boolean = true) => {
+    if (!activeRoom) return;
+    sendLiveChatMessage(activeRoom.id, phrase, isPrayer);
+    confetti({
+      particleCount: 15,
+      spread: 30,
+      origin: { y: 0.85, x: 0.85 }
+    });
   };
 
   const triggerReaction = (type: 'HEART' | 'PRAYER' | 'FIRE' | 'DOVE') => {
@@ -267,7 +289,7 @@ export const LivePrayer: React.FC = () => {
                     </span>
                     {msg.isPrayer && (
                       <span className="text-[9px] font-bold bg-amber-500 text-slate-950 px-1 rounded">
-                        Isengesho
+                        {language === 'en' ? 'Prayer' : 'Isengesho'}
                       </span>
                     )}
                   </div>
@@ -290,6 +312,39 @@ export const LivePrayer: React.FC = () => {
                 </p>
               </div>
             ))}
+            <div ref={chatMessagesEndRef} />
+          </div>
+
+          {/* Quick Chat Response Chips */}
+          <div className="px-3 py-1.5 bg-slate-50/80 dark:bg-slate-900/80 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button
+              type="button"
+              onClick={() => sendQuickPhrase('Amen! 🙏')}
+              className="px-2 py-1 rounded-lg text-[10px] font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-amber-400 text-slate-700 dark:text-slate-200 whitespace-nowrap shadow-2xs"
+            >
+              🙏 Amen!
+            </button>
+            <button
+              type="button"
+              onClick={() => sendQuickPhrase('Haleluya! 🔥')}
+              className="px-2 py-1 rounded-lg text-[10px] font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-amber-400 text-slate-700 dark:text-slate-200 whitespace-nowrap shadow-2xs"
+            >
+              🔥 Haleluya!
+            </button>
+            <button
+              type="button"
+              onClick={() => sendQuickPhrase(language === 'en' ? 'God Bless You! ❤️' : 'Imana iguhe umugisha! ❤️')}
+              className="px-2 py-1 rounded-lg text-[10px] font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-amber-400 text-slate-700 dark:text-slate-200 whitespace-nowrap shadow-2xs"
+            >
+              ❤️ Umugisha
+            </button>
+            <button
+              type="button"
+              onClick={() => sendQuickPhrase(language === 'en' ? 'Glory to God! ✨' : 'Ishimwe n\'icyubahiro bibe iby\'Imana! ✨')}
+              className="px-2 py-1 rounded-lg text-[10px] font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-amber-400 text-slate-700 dark:text-slate-200 whitespace-nowrap shadow-2xs"
+            >
+              ✨ Ishimwe
+            </button>
           </div>
 
           {/* Chat Composer */}
@@ -306,7 +361,7 @@ export const LivePrayer: React.FC = () => {
                 }`}
               >
                 <HeartHandshake className="h-3 w-3" />
-                <span>{isPrayerMode ? 'Gusenga (Prayer Mode: ON)' : 'Injiza nk\'Isengesho'}</span>
+                <span>{isPrayerMode ? (language === 'en' ? 'Prayer Mode: ON' : 'Gusenga (Prayer Mode: ON)') : (language === 'en' ? 'Send as Prayer' : 'Injiza nk\'Isengesho')}</span>
               </button>
             </div>
 
@@ -314,7 +369,7 @@ export const LivePrayer: React.FC = () => {
               <input
                 id="live-chat-input"
                 type="text"
-                placeholder={isPrayerMode ? 'Andika isengesho ryawe hano...' : 'Andika ubutumwa...'}
+                placeholder={isPrayerMode ? (language === 'en' ? 'Type your prayer request here...' : 'Andika isengesho ryawe hano...') : (language === 'en' ? 'Type a message...' : 'Andika ubutumwa...')}
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 className="flex-1 px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#123A73] dark:focus:ring-amber-500"

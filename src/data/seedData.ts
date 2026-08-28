@@ -22,7 +22,8 @@ import {
   AdminSettings,
   FeatureFlags,
   ReportItem,
-  AuditLog
+  AuditLog,
+  AdItem
 } from '../types';
 
 export const INITIAL_VERSIONS: BibleVersion[] = [
@@ -32,7 +33,17 @@ export const INITIAL_VERSIONS: BibleVersion[] = [
     fullName: 'Bibiliya Yera mu Kinyarwanda (1993/Public Domain)',
     language: 'Kinyarwanda',
     publicDomain: true,
-    copyrightNotice: 'Ijambo ry\'Imana mu Kinyarwanda'
+    copyrightNotice: 'Ijambo ry\'Imana mu Kinyarwanda',
+    description: 'Bibiliya Yera yemewe mu matorero y\'ivugabutumwa (Protestant Canon: Ibitabo 66)'
+  },
+  {
+    id: 'BN',
+    name: 'Bibiliya Ntagatifu',
+    fullName: 'Bibiliya Ntagatifu mu Kinyarwanda (Catholic Canon)',
+    language: 'Kinyarwanda',
+    publicDomain: true,
+    copyrightNotice: 'Kirisitiya Gatolika mu Rwanda',
+    description: 'Bibiliya Ntagatifu irimo ibitabo byose 73 (harimo n\'ibitabo bya Duteworokanoni: Tobiti, Yudita, Makabayo, Siraki, n\'ibindi)'
   },
   {
     id: 'KJV',
@@ -40,7 +51,8 @@ export const INITIAL_VERSIONS: BibleVersion[] = [
     fullName: 'King James Version (Authorized / Public Domain)',
     language: 'English',
     publicDomain: true,
-    copyrightNotice: 'Public Domain'
+    copyrightNotice: 'Public Domain',
+    description: 'Classic Authorized King James Version'
   },
   {
     id: 'WEB',
@@ -48,7 +60,8 @@ export const INITIAL_VERSIONS: BibleVersion[] = [
     fullName: 'World English Bible (Public Domain)',
     language: 'English',
     publicDomain: true,
-    copyrightNotice: 'Public Domain'
+    copyrightNotice: 'Public Domain',
+    description: 'Modern English translation'
   },
   {
     id: 'FR_LSG',
@@ -56,12 +69,13 @@ export const INITIAL_VERSIONS: BibleVersion[] = [
     fullName: 'Bible Louis Segond 1910 (Domaine Public)',
     language: 'Français',
     publicDomain: true,
-    copyrightNotice: 'Domaine Public'
+    copyrightNotice: 'Domaine Public',
+    description: 'Traduction française classique'
   }
 ];
 
 export const BIBLE_BOOKS: BibleBook[] = [
-  // Old Testament
+  // Old Testament - Protestant & Catholic Shared
   { id: 'GEN', testament: 'OT', nameKinyarwanda: 'Itangiriro', nameEnglish: 'Genesis', abbreviation: 'Itang', totalChapters: 50, order: 1, category: 'Amategeko' },
   { id: 'EXO', testament: 'OT', nameKinyarwanda: 'Kuva', nameEnglish: 'Exodus', abbreviation: 'Kuva', totalChapters: 40, order: 2, category: 'Amategeko' },
   { id: 'LEV', testament: 'OT', nameKinyarwanda: 'Abalewi', nameEnglish: 'Leviticus', abbreviation: 'Abal', totalChapters: 27, order: 3, category: 'Amategeko' },
@@ -74,12 +88,42 @@ export const BIBLE_BOOKS: BibleBook[] = [
   { id: '2SA', testament: 'OT', nameKinyarwanda: '2 Samweli', nameEnglish: '2 Samuel', abbreviation: '2Sam', totalChapters: 24, order: 10, category: 'Amateka' },
   { id: '1KI', testament: 'OT', nameKinyarwanda: '1 Abami', nameEnglish: '1 Kings', abbreviation: '1Abam', totalChapters: 22, order: 11, category: 'Amateka' },
   { id: '2KI', testament: 'OT', nameKinyarwanda: '2 Abami', nameEnglish: '2 Kings', abbreviation: '2Abam', totalChapters: 25, order: 12, category: 'Amateka' },
-  { id: 'PSA', testament: 'OT', nameKinyarwanda: 'Zaburi', nameEnglish: 'Psalms', abbreviation: 'Zab', totalChapters: 150, order: 19, category: 'Inyandiko' },
-  { id: 'PRO', testament: 'OT', nameKinyarwanda: 'Imigani', nameEnglish: 'Proverbs', abbreviation: 'Imig', totalChapters: 31, order: 20, category: 'Inyandiko' },
-  { id: 'ECC', testament: 'OT', nameKinyarwanda: 'Umubwiriza', nameEnglish: 'Ecclesiastes', abbreviation: 'Umub', totalChapters: 12, order: 21, category: 'Inyandiko' },
-  { id: 'ISA', testament: 'OT', nameKinyarwanda: 'Yesaya', nameEnglish: 'Isaiah', abbreviation: 'Yes', totalChapters: 66, order: 23, category: 'Abahanuzi' },
-  { id: 'JER', testament: 'OT', nameKinyarwanda: 'Yeremiya', nameEnglish: 'Jeremiah', abbreviation: 'Yer', totalChapters: 52, order: 24, category: 'Abahanuzi' },
-  { id: 'DAN', testament: 'OT', nameKinyarwanda: 'Daniyeli', nameEnglish: 'Daniel', abbreviation: 'Dan', totalChapters: 12, order: 27, category: 'Abahanuzi' },
+  { id: '1CH', testament: 'OT', nameKinyarwanda: '1 Ibyo ku Ngoma', nameEnglish: '1 Chronicles', abbreviation: '1Ngom', totalChapters: 29, order: 13, category: 'Amateka' },
+  { id: '2CH', testament: 'OT', nameKinyarwanda: '2 Ibyo ku Ngoma', nameEnglish: '2 Chronicles', abbreviation: '2Ngom', totalChapters: 36, order: 14, category: 'Amateka' },
+  { id: 'EZR', testament: 'OT', nameKinyarwanda: 'Ezira', nameEnglish: 'Ezra', abbreviation: 'Ezi', totalChapters: 10, order: 15, category: 'Amateka' },
+  { id: 'NEH', testament: 'OT', nameKinyarwanda: 'Nehemiya', nameEnglish: 'Nehemiah', abbreviation: 'Neh', totalChapters: 13, order: 16, category: 'Amateka' },
+  
+  // Catholic Deuterocanonical Books (Bibiliya Ntagatifu)
+  { id: 'TOB', testament: 'OT', nameKinyarwanda: 'Tobiti', nameEnglish: 'Tobit', abbreviation: 'Tob', totalChapters: 14, order: 17, category: 'Deuterocanon', isCatholicCanon: true },
+  { id: 'JDT', testament: 'OT', nameKinyarwanda: 'Yudita', nameEnglish: 'Judith', abbreviation: 'Yud', totalChapters: 16, order: 18, category: 'Deuterocanon', isCatholicCanon: true },
+  
+  { id: 'EST', testament: 'OT', nameKinyarwanda: 'Esiteri', nameEnglish: 'Esther', abbreviation: 'Esit', totalChapters: 10, order: 19, category: 'Amateka' },
+  { id: 'JOB', testament: 'OT', nameKinyarwanda: 'Yobu', nameEnglish: 'Job', abbreviation: 'Yobu', totalChapters: 42, order: 20, category: 'Inyandiko' },
+  { id: 'PSA', testament: 'OT', nameKinyarwanda: 'Zaburi', nameEnglish: 'Psalms', abbreviation: 'Zab', totalChapters: 150, order: 21, category: 'Inyandiko' },
+  { id: 'PRO', testament: 'OT', nameKinyarwanda: 'Imigani', nameEnglish: 'Proverbs', abbreviation: 'Imig', totalChapters: 31, order: 22, category: 'Inyandiko' },
+  { id: 'ECC', testament: 'OT', nameKinyarwanda: 'Umubwiriza', nameEnglish: 'Ecclesiastes', abbreviation: 'Umub', totalChapters: 12, order: 23, category: 'Inyandiko' },
+  { id: 'SNG', testament: 'OT', nameKinyarwanda: 'Indirimbo ya Salomo', nameEnglish: 'Song of Solomon', abbreviation: 'Indir', totalChapters: 8, order: 24, category: 'Inyandiko' },
+  
+  // Wisdom of Solomon & Sirach (Bibiliya Ntagatifu)
+  { id: 'WIS', testament: 'OT', nameKinyarwanda: 'Ubwenge bwa Salomo', nameEnglish: 'Wisdom of Solomon', abbreviation: 'Ubwe', totalChapters: 19, order: 25, category: 'Deuterocanon', isCatholicCanon: true },
+  { id: 'SIR', testament: 'OT', nameKinyarwanda: 'Bene Siraki (Siraki)', nameEnglish: 'Sirach / Ecclesiasticus', abbreviation: 'Sira', totalChapters: 51, order: 26, category: 'Deuterocanon', isCatholicCanon: true },
+  
+  { id: 'ISA', testament: 'OT', nameKinyarwanda: 'Yesaya', nameEnglish: 'Isaiah', abbreviation: 'Yes', totalChapters: 66, order: 27, category: 'Abahanuzi' },
+  { id: 'JER', testament: 'OT', nameKinyarwanda: 'Yeremiya', nameEnglish: 'Jeremiah', abbreviation: 'Yer', totalChapters: 52, order: 28, category: 'Abahanuzi' },
+  { id: 'LAM', testament: 'OT', nameKinyarwanda: 'Gucura Imborogo', nameEnglish: 'Lamentations', abbreviation: 'Imbor', totalChapters: 5, order: 29, category: 'Abahanuzi' },
+  { id: 'BAR', testament: 'OT', nameKinyarwanda: 'Baruki', nameEnglish: 'Baruch', abbreviation: 'Bar', totalChapters: 6, order: 30, category: 'Deuterocanon', isCatholicCanon: true },
+  { id: 'EZK', testament: 'OT', nameKinyarwanda: 'Ezekiyeli', nameEnglish: 'Ezekiel', abbreviation: 'Ezek', totalChapters: 48, order: 31, category: 'Abahanuzi' },
+  { id: 'DAN', testament: 'OT', nameKinyarwanda: 'Daniyeli', nameEnglish: 'Daniel', abbreviation: 'Dan', totalChapters: 12, order: 32, category: 'Abahanuzi' },
+  
+  // Maccabees (Bibiliya Ntagatifu)
+  { id: '1MA', testament: 'OT', nameKinyarwanda: '1 Abamakabayo', nameEnglish: '1 Maccabees', abbreviation: '1Maka', totalChapters: 16, order: 33, category: 'Deuterocanon', isCatholicCanon: true },
+  { id: '2MA', testament: 'OT', nameKinyarwanda: '2 Abamakabayo', nameEnglish: '2 Maccabees', abbreviation: '2Maka', totalChapters: 15, order: 34, category: 'Deuterocanon', isCatholicCanon: true },
+  
+  { id: 'HOS', testament: 'OT', nameKinyarwanda: 'Hoseya', nameEnglish: 'Hosea', abbreviation: 'Hos', totalChapters: 14, order: 35, category: 'Abahanuzi' },
+  { id: 'JOL', testament: 'OT', nameKinyarwanda: 'Yoweli', nameEnglish: 'Joel', abbreviation: 'Yow', totalChapters: 3, order: 36, category: 'Abahanuzi' },
+  { id: 'AMO', testament: 'OT', nameKinyarwanda: 'Amosi', nameEnglish: 'Amos', abbreviation: 'Amos', totalChapters: 9, order: 37, category: 'Abahanuzi' },
+  { id: 'MIC', testament: 'OT', nameKinyarwanda: 'Mika', nameEnglish: 'Micah', abbreviation: 'Mika', totalChapters: 7, order: 38, category: 'Abahanuzi' },
+  { id: 'MAL', testament: 'OT', nameKinyarwanda: 'Malakiya', nameEnglish: 'Malachi', abbreviation: 'Mala', totalChapters: 4, order: 39, category: 'Abahanuzi' },
 
   // New Testament
   { id: 'MAT', testament: 'NT', nameKinyarwanda: 'Matayo', nameEnglish: 'Matthew', abbreviation: 'Mat', totalChapters: 28, order: 40, category: 'Ubutumwa' },
@@ -98,10 +142,16 @@ export const BIBLE_BOOKS: BibleBook[] = [
   { id: '2TH', testament: 'NT', nameKinyarwanda: '2 Abatesalonike', nameEnglish: '2 Thessalonians', abbreviation: '2Tes', totalChapters: 3, order: 53, category: 'Inzandiko' },
   { id: '1TI', testament: 'NT', nameKinyarwanda: '1 Timoteyo', nameEnglish: '1 Timothy', abbreviation: '1Tim', totalChapters: 6, order: 54, category: 'Inzandiko' },
   { id: '2TI', testament: 'NT', nameKinyarwanda: '2 Timoteyo', nameEnglish: '2 Timothy', abbreviation: '2Tim', totalChapters: 4, order: 55, category: 'Inzandiko' },
+  { id: 'TIT', testament: 'NT', nameKinyarwanda: 'Tito', nameEnglish: 'Titus', abbreviation: 'Tito', totalChapters: 3, order: 56, category: 'Inzandiko' },
+  { id: 'PHM', testament: 'NT', nameKinyarwanda: 'Filemoni', nameEnglish: 'Philemon', abbreviation: 'File', totalChapters: 1, order: 57, category: 'Inzandiko' },
   { id: 'HEB', testament: 'NT', nameKinyarwanda: 'Abaheburayo', nameEnglish: 'Hebrews', abbreviation: 'Heb', totalChapters: 13, order: 58, category: 'Inzandiko' },
   { id: 'JAS', testament: 'NT', nameKinyarwanda: 'Yakobo', nameEnglish: 'James', abbreviation: 'Yak', totalChapters: 5, order: 59, category: 'Inzandiko' },
   { id: '1PE', testament: 'NT', nameKinyarwanda: '1 Petero', nameEnglish: '1 Peter', abbreviation: '1Pet', totalChapters: 5, order: 60, category: 'Inzandiko' },
+  { id: '2PE', testament: 'NT', nameKinyarwanda: '2 Petero', nameEnglish: '2 Peter', abbreviation: '2Pet', totalChapters: 3, order: 61, category: 'Inzandiko' },
   { id: '1JN', testament: 'NT', nameKinyarwanda: '1 Yohana', nameEnglish: '1 John', abbreviation: '1Yoh', totalChapters: 5, order: 62, category: 'Inzandiko' },
+  { id: '2JN', testament: 'NT', nameKinyarwanda: '2 Yohana', nameEnglish: '2 John', abbreviation: '2Yoh', totalChapters: 1, order: 63, category: 'Inzandiko' },
+  { id: '3JN', testament: 'NT', nameKinyarwanda: '3 Yohana', nameEnglish: '3 John', abbreviation: '3Yoh', totalChapters: 1, order: 64, category: 'Inzandiko' },
+  { id: 'JUD', testament: 'NT', nameKinyarwanda: 'Yuda', nameEnglish: 'Jude', abbreviation: 'Yuda', totalChapters: 1, order: 65, category: 'Inzandiko' },
   { id: 'REV', testament: 'NT', nameKinyarwanda: 'Ibyahishuwe', nameEnglish: 'Revelation', abbreviation: 'Ibyah', totalChapters: 22, order: 66, category: 'Ibyahishuwe' }
 ];
 
@@ -167,6 +217,11 @@ export const SAMPLE_USERS: UserProfile[] = [
     chaptersReadCount: 412,
     savedVersesCount: 89,
     prayersJoinedCount: 654,
+    rankScore: 2850,
+    rankLevel: 10,
+    rankTier: 'CHAMPION',
+    badges: ['👑 Super Admin', '🔥 40+ Day Streak', '🙏 Master Intercessor', '📖 Scripture Visionary'],
+    adminEndorsement: 'Umuyobozi Mukuru w\'Umurimo (Executive Founder & Spiritual Overseer)',
     joinedAt: '2025-01-10T08:00:00Z',
     lastActive: '2026-08-27T09:15:00Z'
   },
@@ -184,8 +239,35 @@ export const SAMPLE_USERS: UserProfile[] = [
     chaptersReadCount: 195,
     savedVersesCount: 45,
     prayersJoinedCount: 380,
+    rankScore: 1650,
+    rankLevel: 8,
+    rankTier: 'DIAMOND',
+    badges: ['✝️ Pastor', '🔥 20+ Day Streak', '🕊️ Peace Shepherd', '📖 Pulpit Minister'],
+    adminEndorsement: 'Umwigisha w\'Ijambo n\'umushumba w\'umunyamurava',
     joinedAt: '2025-03-14T10:00:00Z',
     lastActive: '2026-08-27T08:45:00Z'
+  },
+  {
+    id: 'usr_evangelist_eric',
+    name: 'Evangelist Eric Nshimiyimana',
+    email: 'ev.eric@gutabarwakwange.rw',
+    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+    bio: 'Umuvugabutumwa & Umusirikare wa Kristo. "Genda mu mahanga yose uvuge Ubutumwa Bwiza."',
+    church: 'ADEPR Nyarugenge',
+    role: 'EVANGELIST',
+    isVerified: true,
+    isBanned: false,
+    readingStreak: 28,
+    chaptersReadCount: 240,
+    savedVersesCount: 52,
+    prayersJoinedCount: 410,
+    rankScore: 1890,
+    rankLevel: 9,
+    rankTier: 'GOLD',
+    badges: ['📢 Evangelist', '🔥 Revival Fire', '⚡ Gospel Herald', '🙏 Soul Winner'],
+    adminEndorsement: 'Umuvugabutumwa w\'ukuri ugenda mu gihugu hose',
+    joinedAt: '2025-03-01T08:00:00Z',
+    lastActive: '2026-08-27T09:30:00Z'
   },
   {
     id: 'usr_sister_grace',
@@ -201,25 +283,13 @@ export const SAMPLE_USERS: UserProfile[] = [
     chaptersReadCount: 124,
     savedVersesCount: 38,
     prayersJoinedCount: 290,
+    rankScore: 1320,
+    rankLevel: 7,
+    rankTier: 'SILVER',
+    badges: ['🛡️ Moderator', '💖 Heart of Service', '🙏 Prayer Warrior'],
+    adminEndorsement: 'Umugenzuzi w\'umutekano n\'amahoro mu biganiro',
     joinedAt: '2025-04-02T11:20:00Z',
     lastActive: '2026-08-27T07:30:00Z'
-  },
-  {
-    id: 'usr_brother_jeanpaul',
-    name: 'Jean-Paul Nsengiyumva',
-    email: 'jeanpaul.n@example.com',
-    avatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150&auto=format&fit=crop&q=80',
-    bio: 'Urubyiruko mu Kwizera | Umucuranzi & Umubwiriza. Turamya Imana mu kuri no mu Mwuka.',
-    church: 'Eglise Vivante Kacyiru',
-    role: 'USER',
-    isVerified: false,
-    isBanned: false,
-    readingStreak: 7,
-    chaptersReadCount: 65,
-    savedVersesCount: 19,
-    prayersJoinedCount: 142,
-    joinedAt: '2025-06-20T14:15:00Z',
-    lastActive: '2026-08-27T09:00:00Z'
   },
   {
     id: 'usr_content_marie',
@@ -235,8 +305,34 @@ export const SAMPLE_USERS: UserProfile[] = [
     chaptersReadCount: 310,
     savedVersesCount: 64,
     prayersJoinedCount: 420,
+    rankScore: 2100,
+    rankLevel: 9,
+    rankTier: 'GOLD',
+    badges: ['✍️ Content Editor', '📜 Devotional Writer', '🌟 Top Contributor'],
+    adminEndorsement: 'Umwanditsi w\'inyigisho zubaka imitima',
     joinedAt: '2025-02-01T09:00:00Z',
     lastActive: '2026-08-27T08:10:00Z'
+  },
+  {
+    id: 'usr_brother_jeanpaul',
+    name: 'Jean-Paul Nsengiyumva',
+    email: 'jeanpaul.n@example.com',
+    avatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150&auto=format&fit=crop&q=80',
+    bio: 'Urubyiruko mu Kwizera | Umucuranzi & Umubwiriza. Turamya Imana mu kuri no mu Mwuka.',
+    church: 'Eglise Vivante Kacyiru',
+    role: 'USER',
+    isVerified: true,
+    isBanned: false,
+    readingStreak: 7,
+    chaptersReadCount: 65,
+    savedVersesCount: 19,
+    prayersJoinedCount: 142,
+    rankScore: 840,
+    rankLevel: 5,
+    rankTier: 'BRONZE',
+    badges: ['🎵 Worship Heart', '📖 Avid Reader'],
+    joinedAt: '2025-06-20T14:15:00Z',
+    lastActive: '2026-08-27T09:00:00Z'
   }
 ];
 
@@ -768,5 +864,50 @@ export const INITIAL_AUDIT_LOGS: AuditLog[] = [
     details: 'Deleted offending comment and warned user',
     timestamp: '2026-08-26T12:00:00Z',
     ip: '105.178.10.12'
+  }
+];
+
+export const INITIAL_ADS: AdItem[] = [
+  {
+    id: 'ad_1',
+    title: 'Igiterane Ngufi cy\'Amasengesho: Gutabarwa k\'Uwiteka 2026',
+    description: 'Umutimanama w\'Abanyamuryango ba GUTABARWAKWANGE. Turi kumwe na Rev. Sara NIYIGENA n\'abashumba batandukanye. Kwinjira ni ubuntu!',
+    imageUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&auto=format&fit=crop&q=80',
+    badgeText: 'IGITERANE CY\'AMASENGESHO',
+    linkUrl: 'https://gutabarwakwange.rw/live',
+    phoneNumber: '+250 788 123 456',
+    sponsorName: 'Ubuyobozi bwa GUTABARWAKWANGE',
+    placement: 'BANNER',
+    isActive: true,
+    createdAt: '2026-08-27T08:00:00Z',
+    clicksCount: 342
+  },
+  {
+    id: 'ad_2',
+    title: 'Igitabo Gishya: "Kwizera Gutsinda Mu Bihe Bikomeye"',
+    description: 'Igitabo cy\'inyigisho z\'ubuzima n\'imbaraga zo gusenga cyanditswe na Rev. Sara NIYIGENA. Ushobora kugitunga kuri PDF cyangwa printed copy.',
+    imageUrl: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&auto=format&fit=crop&q=80',
+    badgeText: 'IGITABO GISHYA',
+    linkUrl: '#',
+    phoneNumber: '+250 788 654 321',
+    sponsorName: 'Ubutumwa Publishing',
+    placement: 'FEED',
+    isActive: true,
+    createdAt: '2026-08-25T10:00:00Z',
+    clicksCount: 189
+  },
+  {
+    id: 'ad_3',
+    title: 'Amasengesho yo Gutabarwa kwa Mugitondo (Kuva 5:30 AM)',
+    description: 'Buri gitondo kuva kuwa Mbere kugeza kuwa Gatanu, duhurira muri Live Prayer Room guhimbaza no gusaba ibyifuzo by\'umuryango.',
+    imageUrl: 'https://images.unsplash.com/photo-1507692049790-de58290a4334?w=800&auto=format&fit=crop&q=80',
+    badgeText: 'AMASENGESHO YA MUGITONDO',
+    linkUrl: '#',
+    phoneNumber: '+250 788 123 456',
+    sponsorName: 'Rev. Sara Prayer Fellowship',
+    placement: 'BIBLE',
+    isActive: true,
+    createdAt: '2026-08-26T12:00:00Z',
+    clicksCount: 420
   }
 ];

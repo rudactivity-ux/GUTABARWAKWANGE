@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { PostComposer } from './PostComposer';
+import { AdPlacement } from './AdPlacement';
 import { Post, Comment } from '../types';
 import {
   Heart,
@@ -98,16 +99,19 @@ export const SocialFeed: React.FC = () => {
 
       {/* Posts Stream */}
       <div className="space-y-5">
-        {filteredPosts.map((post) => {
+        {/* Top Ad Banner if active */}
+        <AdPlacement placement="BANNER" />
+
+        {filteredPosts.map((post, index) => {
           const postComments = comments.filter(c => c.postId === post.id);
           const isCommentsOpen = activeCommentPostId === post.id;
 
           return (
-            <div
-              key={post.id}
-              id={`feed-post-${post.id}`}
-              className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#0A182E] border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4 hover:border-slate-300 dark:hover:border-slate-700 transition-all"
-            >
+            <React.Fragment key={post.id}>
+              <div
+                id={`feed-post-${post.id}`}
+                className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#0A182E] border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4 hover:border-slate-300 dark:hover:border-slate-700 transition-all"
+              >
               {/* Author Header */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -320,7 +324,9 @@ export const SocialFeed: React.FC = () => {
                   </form>
                 </div>
               )}
-            </div>
+              </div>
+              {index === 1 && <AdPlacement placement="FEED" />}
+            </React.Fragment>
           );
         })}
       </div>

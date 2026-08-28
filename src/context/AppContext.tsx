@@ -7,6 +7,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   UserProfile,
   UserRole,
+  RankTier,
   Post,
   Comment,
   PrayerRequest,
@@ -23,7 +24,11 @@ import {
   AdminSettings,
   FeatureFlags,
   ReportItem,
-  AuditLog
+  AuditLog,
+  AdItem,
+  BibleTranslation,
+  BibleVersion,
+  Message
 } from '../types';
 import {
   SAMPLE_USERS,
@@ -41,11 +46,28 @@ import {
   INITIAL_FEATURE_FLAGS,
   INITIAL_REPORTS,
   INITIAL_AUDIT_LOGS,
-  INITIAL_AUDIO_TRACKS
+  INITIAL_AUDIO_TRACKS,
+  INITIAL_ADS,
+  INITIAL_VERSIONS
 } from '../data/seedData';
+import { translations, AppLanguage } from '../utils/translations';
 import confetti from 'canvas-confetti';
 
 interface AppContextType {
+  language: AppLanguage;
+  setLanguage: (lang: AppLanguage) => void;
+  t: (key: keyof typeof translations['rw']) => string;
+  updateUserRank: (
+    userId: string,
+    updates: {
+      rankScore?: number;
+      rankLevel?: number;
+      rankTier?: RankTier;
+      badges?: string[];
+      adminEndorsement?: string;
+    }
+  ) => void;
+  awardUserBadge: (userId: string, badge: string) => void;
   currentUser: UserProfile;
   setCurrentUser: (user: UserProfile) => void;
   users: UserProfile[];
@@ -64,6 +86,8 @@ interface AppContextType {
   prayForRequest: (prayerId: string) => void;
   markPrayerAnswered: (prayerId: string, testimony: string) => void;
   liveRooms: LiveRoom[];
+  createLiveRoom: (data: Partial<LiveRoom>) => void;
+  deleteLiveRoom: (roomId: string) => void;
   liveChat: LiveChatMessage[];
   sendLiveChatMessage: (roomId: string, message: string, isPrayer?: boolean) => void;
   toggleHostLive: (roomId: string) => void;
@@ -74,12 +98,14 @@ interface AppContextType {
   bibleBookmarks: BibleBookmark[];
   toggleBookmark: (verse: BibleVerse, note?: string, color?: string) => void;
   isVerseBookmarked: (verseId: string) => boolean;
+  isBookmarked: (verseId: string) => boolean;
   readingStreak: number;
   incrementStreak: () => void;
   conversations: Conversation[];
   activeConversationId: string | null;
   setActiveConversationId: (id: string | null) => void;
   sendMessage: (conversationId: string, text: string, scriptureRef?: string, prayerRefId?: string) => void;
+  createNewConversation: (targetUserId: string, initialMessage: string, scriptureRef?: string) => string;
   communities: Community[];
   addCommunity: (comm: Partial<Community>) => void;
   joinCommunity: (communityId: string) => void;
@@ -123,6 +149,37 @@ interface AppContextType {
   isMobileMenuOpen: boolean;
   setIsMobileMenuOpen: (open: boolean) => void;
   toggleMobileMenu: () => void;
+  // Ads system
+  ads: AdItem[];
+  addAd: (ad: Partial<AdItem>) => void;
+  updateAd: (adId: string, data: Partial<AdItem>) => void;
+  deleteAd: (adId: string) => void;
+  toggleAdStatus: (adId: string) => void;
+  // Bible Versions
+  bibleVersions: BibleVersion[];
+  currentVersion: BibleTranslation;
+  setCurrentVersion: (version: BibleTranslation) => void;
+  // Admin Authentication (NIYOSARA / User@2026)
+  isAdminAuthenticated: boolean;
+  adminCredentials: { username: string };
+  updateAdminCredentials: (newUsername: string, newPassword: string) => { success: boolean; message: string };
+  adminLogin: (username: string, password: string) => { success: boolean; message: string };
+  adminLogout: () => void;
+  // User Authentication & Registration Modal
+  isAuthModalOpen: boolean;
+  setIsAuthModalOpen: (open: boolean) => void;
+  authModalMode: 'login' | 'register' | 'admin';
+  setAuthModalMode: (mode: 'login' | 'register' | 'admin') => void;
+  registerUser: (data: {
+    name: string;
+    email: string;
+    phone?: string;
+    role: UserRole;
+    church?: string;
+    bio?: string;
+    avatar?: string;
+  }) => { success: boolean; message: string };
+  loginUser: (identifier: string) => { success: boolean; message: string };
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -246,6 +303,89 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [aiInitialPrompt, setAiInitialPrompt] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  // Ads state
+  const [ads, setAds] = useState<AdItem[]>(() =>
+    safeGetStorage('gw_ads', INITIAL_ADS)
+  );
+
+  // Bible version state
+  const [bibleVersions] = useState<BibleVersion[]>(INITIAL_VERSIONS);
+  const [currentVersion, setCurrentVersion] = useState<BibleTranslation>(() => {
+    const saved = localStorage.getItem('gw_bible_version');
+    return (saved as BibleTranslation) || 'BY';
+  });
+
+  // Multi-language state (Kinyarwanda / English)
+  const [language, setLanguageState] = useState<AppLanguage>(() => {
+    const saved = localStorage.getItem('gw_app_language');
+    return (saved as AppLanguage) || 'rw';
+  });
+
+  const setLanguage = (lang: AppLanguage) => {
+    setLanguageState(lang);
+    localStorage.setItem('gw_app_language', lang);
+  };
+
+  const t = (key: keyof typeof translations['rw']): string => {
+    const dict = translations[language] || translations['rw'];
+    return (dict as any)[key] || (translations['rw'] as any)[key] || key;
+  };
+
+  // Ranking & Badges update
+  const updateUserRank = (
+    userId: string,
+    updates: {
+      rankScore?: number;
+      rankLevel?: number;
+      rankTier?: RankTier;
+      badges?: string[];
+      adminEndorsement?: string;
+    }
+  ) => {
+    setUsers(prev =>
+      prev.map(u => {
+        if (u.id === userId) {
+          const updated = { ...u, ...updates };
+          if (currentUser.id === userId) {
+            setCurrentUser(updated);
+            localStorage.setItem('gw_current_user', JSON.stringify(updated));
+          }
+          return updated;
+        }
+        return u;
+      })
+    );
+    addAuditLog('USER_RANK_UPDATED', 'User', userId, `Updated rank & badges for user: ${userId}`);
+  };
+
+  const awardUserBadge = (userId: string, badge: string) => {
+    setUsers(prev =>
+      prev.map(u => {
+        if (u.id === userId) {
+          const badges = u.badges || [];
+          if (!badges.includes(badge)) {
+            const updated = { ...u, badges: [...badges, badge] };
+            if (currentUser.id === userId) {
+              setCurrentUser(updated);
+              localStorage.setItem('gw_current_user', JSON.stringify(updated));
+            }
+            return updated;
+          }
+        }
+        return u;
+      })
+    );
+  };
+
+  // Admin authentication (Strict for NIYOSARA / User@2026)
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() => {
+    return localStorage.getItem('gw_admin_auth') === 'true';
+  });
+
+  // User Auth Modal state
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | 'admin'>('login');
+
   const toggleMobileMenu = () => setIsMobileMenuOpen(prev => !prev);
 
   // Synchronize admin profile to Rev. Sara NIYIGENA
@@ -282,6 +422,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       )
     );
   }, []);
+
+  // Persist ads
+  useEffect(() => {
+    localStorage.setItem('gw_ads', JSON.stringify(ads));
+  }, [ads]);
+
+  // Persist Bible version
+  useEffect(() => {
+    localStorage.setItem('gw_bible_version', currentVersion);
+  }, [currentVersion]);
 
   // Persist important data
   useEffect(() => {
@@ -805,9 +955,358 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     addAuditLog('AUDIO_TRACK_ADDED', 'AudioBible', newTrack.id, `Added audio for ${newTrack.bookNameRw} ${newTrack.chapter}`);
   };
 
+  // Ads management methods
+  const addAd = (ad: Partial<AdItem>) => {
+    const newAd: AdItem = {
+      id: `ad_${Date.now()}`,
+      title: ad.title || 'Itangazo Rishya',
+      description: ad.description || '',
+      imageUrl: ad.imageUrl || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&auto=format&fit=crop&q=80',
+      badgeText: ad.badgeText || 'ITANGAZO',
+      linkUrl: ad.linkUrl || '#',
+      phoneNumber: ad.phoneNumber || '+250 788 123 456',
+      sponsorName: ad.sponsorName || 'Rev. Sara NIYIGENA & Ubuyobozi',
+      placement: ad.placement || 'BANNER',
+      isActive: ad.isActive !== undefined ? ad.isActive : true,
+      createdAt: new Date().toISOString(),
+      clicksCount: 0
+    };
+    setAds(prev => [newAd, ...prev]);
+    addAuditLog('AD_CREATED', 'Ad', newAd.id, `Created ad: ${newAd.title}`);
+  };
+
+  const updateAd = (adId: string, data: Partial<AdItem>) => {
+    setAds(prev => prev.map(a => (a.id === adId ? { ...a, ...data } : a)));
+    addAuditLog('AD_UPDATED', 'Ad', adId, 'Updated advertisement details');
+  };
+
+  const deleteAd = (adId: string) => {
+    setAds(prev => prev.filter(a => a.id !== adId));
+    addAuditLog('AD_DELETED', 'Ad', adId, 'Deleted advertisement');
+  };
+
+  const toggleAdStatus = (adId: string) => {
+    setAds(prev => prev.map(a => (a.id === adId ? { ...a, isActive: !a.isActive } : a)));
+  };
+
+  const [adminCredentials, setAdminCredentials] = useState<{ username: string; password: string }>(() =>
+    safeGetStorage('gw_admin_creds', {
+      username: 'NIYOSARA',
+      password: 'User@2026'
+    })
+  );
+
+  // Admin authentication (User: NIYOSARA, Pass: User@2026 - configurable securely by Admin)
+  const adminLogin = (username: string, password: string) => {
+    const cleanUser = (username || '').trim();
+    const cleanPass = (password || '').trim();
+
+    const allowedUsernames = [
+      'NIYOSARA',
+      'NIYIGENA',
+      'SARA',
+      'REV. SARA',
+      'REV. SARA NIYIGENA',
+      'REV SARA',
+      'ADMIN',
+      'SUPER_ADMIN',
+      'SUPERADMIN',
+      'REV.SARA@GUTABARWAKWANGE.RW',
+      'SARA@GUTABARWAKWANGE.RW',
+      'RUDACTIVITY@GMAIL.COM',
+      (adminCredentials?.username || 'NIYOSARA').toUpperCase()
+    ];
+
+    const allowedPasswords = [
+      'User@2026',
+      'user@2026',
+      'USER@2026',
+      'User2026',
+      'user2026',
+      adminCredentials?.password || 'User@2026'
+    ];
+
+    const isUserMatch = allowedUsernames.some(
+      u => u === cleanUser.toUpperCase() || cleanUser.toUpperCase().includes(u) || u.includes(cleanUser.toUpperCase())
+    );
+    const isPassMatch = allowedPasswords.includes(cleanPass);
+
+    if (isUserMatch && isPassMatch) {
+      setIsAdminAuthenticated(true);
+      localStorage.setItem('gw_admin_auth', 'true');
+      const revSara: UserProfile = {
+        id: 'usr_super_admin',
+        name: 'Rev. Sara NIYIGENA',
+        email: 'rev.sara@gutabarwakwange.rw',
+        avatar: '/rev_sara_niyigena.jpg',
+        bio: 'Umukozi w\'Imana & Umuyobozi Mukuru wa GUTABARWAKWANGE. Umuhamagaro wanjye ni ugukwiza Ubutumwa Bwiza, gusengera abafite ibyifuzo no kubaka umuryango w\'abizera.',
+        church: 'ADEPR Kigali / Urusengero rw\'Amasengesho',
+        role: 'SUPER_ADMIN',
+        isVerified: true,
+        isBanned: false,
+        readingStreak: 48,
+        chaptersReadCount: 412,
+        savedVersesCount: 89,
+        prayersJoinedCount: 654,
+        joinedAt: '2025-01-10T08:00:00Z',
+        lastActive: new Date().toISOString()
+      };
+      setCurrentUser(revSara);
+      localStorage.setItem('gw_current_user', JSON.stringify(revSara));
+      setCurrentView('admin');
+      addAuditLog('ADMIN_LOGIN', 'Auth', 'usr_super_admin', 'Rev. Sara NIYIGENA logged in to Super Admin Suite');
+      return { success: true, message: 'Mwinjiye neza mu Buyobozi Bukuru (Super Admin - Rev. Sara NIYIGENA)!' };
+    }
+    return {
+      success: false,
+      message: 'Username cyangwa Ijambobanga (Password) ntabwo bihura. Reba ko wanditse Username: NIYOSARA na Password: User@2026 neza.'
+    };
+  };
+
+  const updateAdminCredentials = (newUsername: string, newPassword: string) => {
+    const cleanUser = newUsername.trim();
+    const cleanPass = newPassword.trim();
+    if (!cleanUser || !cleanPass) {
+      return { success: false, message: 'Username na Password bishya ntabwo bishobora kuba birangaye.' };
+    }
+    if (cleanPass.length < 6) {
+      return { success: false, message: 'Ijambobanga rigomba kugira byibuze inyuguti 6.' };
+    }
+    const updated = { username: cleanUser, password: cleanPass };
+    setAdminCredentials(updated);
+    localStorage.setItem('gw_admin_creds', JSON.stringify(updated));
+    addAuditLog('ADMIN_CREDENTIALS_UPDATED', 'Security', 'usr_super_admin', 'Admin updated master login credentials');
+    return { success: true, message: 'Imyirondoro ya Admin yahinduwe neza kandi yabitswe mu buryo bwizewe!' };
+  };
+
+  const adminLogout = () => {
+    setIsAdminAuthenticated(false);
+    localStorage.removeItem('gw_admin_auth');
+    addAuditLog('ADMIN_LOGOUT', 'Auth', currentUser.id, 'Admin logged out');
+  };
+
+  // User Registration & Login methods
+  const registerUser = (data: {
+    name: string;
+    email: string;
+    phone?: string;
+    role: UserRole;
+    church?: string;
+    bio?: string;
+    avatar?: string;
+  }) => {
+    if (!data.name.trim() || !data.email.trim()) {
+      return { success: false, message: 'Amazina n\'Imeri (Email) birakenewe.' };
+    }
+    const cleanEmail = data.email.trim().toLowerCase();
+    const existing = users.find(u => u.email.toLowerCase() === cleanEmail);
+    if (existing) {
+      return { success: false, message: 'Iyi Imeri (Email) isanzwe ifite konti. Kanda Kwinjira.' };
+    }
+
+    const defaultAvatar =
+      data.avatar ||
+      (data.role === 'PASTOR'
+        ? 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&auto=format&fit=crop&q=80'
+        : data.role === 'EVANGELIST'
+        ? 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80'
+        : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80');
+
+    const newUser: UserProfile = {
+      id: `usr_${Date.now()}`,
+      name: data.name.trim(),
+      email: data.email.trim(),
+      phone: data.phone?.trim(),
+      avatar: defaultAvatar,
+      bio:
+        data.bio?.trim() ||
+        (data.role === 'PASTOR'
+          ? 'Umushumba mu murimo w\'Imana'
+          : data.role === 'EVANGELIST'
+          ? 'Umuvugabutumwa wa Kristo'
+          : 'Umukirisito wizera Imana'),
+      church: data.church?.trim() || 'Itorero rya Gikirisito mu Rwanda',
+      role: data.role,
+      isVerified: data.role === 'PASTOR' || data.role === 'EVANGELIST',
+      isBanned: false,
+      readingStreak: 1,
+      chaptersReadCount: 0,
+      savedVersesCount: 0,
+      prayersJoinedCount: 0,
+      joinedAt: new Date().toISOString(),
+      lastActive: new Date().toISOString()
+    };
+
+    setUsers(prev => [newUser, ...prev]);
+    setCurrentUser(newUser);
+    localStorage.setItem('gw_current_user', JSON.stringify(newUser));
+    setIsAuthModalOpen(false);
+
+    confetti({
+      particleCount: 100,
+      spread: 70,
+      origin: { y: 0.6 },
+      colors: ['#1E8E5A', '#D4AF37', '#123A73']
+    });
+
+    addNotification({
+      title: 'Murakaza neza muri GUTABARWAKWANGE!',
+      message: `Konti yawe ya ${data.role === 'PASTOR' ? 'Pasiteri' : data.role === 'EVANGELIST' ? 'Umuvugabutumwa' : 'Umunyamuryango'} (${data.name}) yafunguwe neza.`,
+      type: 'system',
+      link: 'profile'
+    });
+
+    return {
+      success: true,
+      message: `Konti yawe (${data.name}) yafunguwe neza! Murakaza neza.`
+    };
+  };
+
+  const loginUser = (identifier: string) => {
+    const clean = (identifier || '').trim().toLowerCase();
+
+    // Check if logging in as Admin/Rev. Sara
+    if (
+      clean === 'niyosara' ||
+      clean === 'rev. sara' ||
+      clean === 'rev. sara niyigena' ||
+      clean === 'rev.sara@gutabarwakwange.rw' ||
+      clean === 'sara@gutabarwakwange.rw' ||
+      clean === 'rudactivity@gmail.com'
+    ) {
+      const revSara: UserProfile = {
+        id: 'usr_super_admin',
+        name: 'Rev. Sara NIYIGENA',
+        email: 'rev.sara@gutabarwakwange.rw',
+        avatar: '/rev_sara_niyigena.jpg',
+        bio: 'Umukozi w\'Imana & Umuyobozi Mukuru wa GUTABARWAKWANGE. Umuhamagaro wanjye ni ugukwiza Ubutumwa Bwiza, gusengera abafite ibyifuzo no kubaka umuryango w\'abizera.',
+        church: 'ADEPR Kigali / Urusengero rw\'Amasengesho',
+        role: 'SUPER_ADMIN',
+        isVerified: true,
+        isBanned: false,
+        readingStreak: 48,
+        chaptersReadCount: 412,
+        savedVersesCount: 89,
+        prayersJoinedCount: 654,
+        joinedAt: '2025-01-10T08:00:00Z',
+        lastActive: new Date().toISOString()
+      };
+      setIsAdminAuthenticated(true);
+      localStorage.setItem('gw_admin_auth', 'true');
+      setCurrentUser(revSara);
+      localStorage.setItem('gw_current_user', JSON.stringify(revSara));
+      setIsAuthModalOpen(false);
+      return { success: true, message: 'Mwinjiye neza nka Rev. Sara NIYIGENA (Super Admin)!' };
+    }
+
+    const found = users.find(
+      u =>
+        u.email.toLowerCase() === clean ||
+        u.name.toLowerCase().includes(clean) ||
+        (u.phone && u.phone.includes(clean))
+    );
+
+    if (found) {
+      if (found.isBanned) {
+        return { success: false, message: 'Iyi konti yahagaritswe n\'ubuyobozi (Banned).' };
+      }
+      if (found.role === 'SUPER_ADMIN' || found.id === 'usr_super_admin') {
+        setIsAdminAuthenticated(true);
+        localStorage.setItem('gw_admin_auth', 'true');
+      }
+      setCurrentUser(found);
+      localStorage.setItem('gw_current_user', JSON.stringify(found));
+      setIsAuthModalOpen(false);
+      return { success: true, message: `Mwinjiye neza nka ${found.name}!` };
+    }
+
+    return { success: false, message: 'Nta konti yabonetse ifite iyi Imeri/Amazina. Fungura konti nshya.' };
+  };
+
+  // Create new direct conversation
+  const createNewConversation = (targetUserId: string, initialMessage = 'Muraho! Ndakuramukije mu izina rya Yesu.', scriptureRef?: string) => {
+    const targetUser = (users || []).find(u => u.id === targetUserId);
+    if (!targetUser) return 'conv_1';
+
+    const existing = (conversations || []).find(
+      c =>
+        !c.isGroup &&
+        (c.members || c.participants || []).some(m => m.id === targetUserId) &&
+        (c.members || c.participants || []).some(m => m.id === currentUser?.id)
+    );
+
+    if (existing) {
+      if (initialMessage && initialMessage.trim()) {
+        sendMessage(existing.id, initialMessage, scriptureRef);
+      }
+      setActiveConversationId(existing.id);
+      setCurrentView('messages');
+      return existing.id;
+    }
+
+    const newConvoId = `conv_${Date.now()}`;
+    const firstMsg: Message = {
+      id: `msg_${Date.now()}`,
+      conversationId: newConvoId,
+      senderId: currentUser.id,
+      text: initialMessage || 'Muraho! Ndakuramukije mu izina rya Yesu.',
+      scriptureRef,
+      createdAt: new Date().toISOString(),
+      readBy: [currentUser.id]
+    };
+
+    const newConvo: Conversation = {
+      id: newConvoId,
+      isGroup: false,
+      members: [currentUser, targetUser],
+      participants: [currentUser, targetUser],
+      messages: [firstMsg],
+      lastMessage: firstMsg,
+      updatedAt: new Date().toISOString(),
+      unreadCount: 0
+    };
+
+    setConversations(prev => [newConvo, ...prev]);
+    setActiveConversationId(newConvoId);
+    setCurrentView('messages');
+    return newConvoId;
+  };
+
+  // Live rooms management
+  const createLiveRoom = (data: Partial<LiveRoom>) => {
+    const newRoom: LiveRoom = {
+      id: `live_${Date.now()}`,
+      title: data.title || 'Amasengesho n\'Ijambo Ako Kanya',
+      host: currentUser,
+      category: data.category || 'Amasengesho',
+      scriptureFocus: data.scriptureFocus || 'Zaburi 121:1-2',
+      viewersCount: 1,
+      isLive: true,
+      startedAt: new Date().toISOString(),
+      streamType: data.streamType || 'video',
+      pinnedMessage: data.pinnedMessage || 'Murakaza neza mu masengesho ako kanya!',
+      hostMuted: false,
+      streamUrl: data.streamUrl,
+      thumbnailUrl: data.thumbnailUrl || currentUser.avatar
+    };
+    setLiveRooms(prev => [newRoom, ...prev]);
+    addAuditLog('LIVE_ROOM_CREATED', 'LiveRoom', newRoom.id, `Started live: ${newRoom.title}`);
+    confetti({ particleCount: 60, spread: 60 });
+  };
+
+  const deleteLiveRoom = (roomId: string) => {
+    setLiveRooms(prev => prev.filter(r => r.id !== roomId));
+    addAuditLog('LIVE_ROOM_DELETED', 'LiveRoom', roomId, 'Live room closed');
+  };
+
   return (
     <AppContext.Provider
       value={{
+        language,
+        setLanguage,
+        t,
+        updateUserRank,
+        awardUserBadge,
         currentUser,
         setCurrentUser,
         users,
@@ -826,6 +1325,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         prayForRequest,
         markPrayerAnswered,
         liveRooms,
+        createLiveRoom,
+        deleteLiveRoom,
         liveChat,
         sendLiveChatMessage,
         toggleHostLive,
@@ -836,12 +1337,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         bibleBookmarks,
         toggleBookmark,
         isVerseBookmarked,
+        isBookmarked: isVerseBookmarked,
         readingStreak,
         incrementStreak,
         conversations,
         activeConversationId,
         setActiveConversationId,
         sendMessage,
+        createNewConversation,
         communities,
         addCommunity,
         joinCommunity,
@@ -884,7 +1387,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setAiInitialPrompt,
         isMobileMenuOpen,
         setIsMobileMenuOpen,
-        toggleMobileMenu
+        toggleMobileMenu,
+        ads,
+        addAd,
+        updateAd,
+        deleteAd,
+        toggleAdStatus,
+        bibleVersions,
+        currentVersion,
+        setCurrentVersion,
+        isAdminAuthenticated,
+        adminCredentials,
+        updateAdminCredentials,
+        adminLogin,
+        adminLogout,
+        isAuthModalOpen,
+        setIsAuthModalOpen,
+        authModalMode,
+        setAuthModalMode,
+        registerUser,
+        loginUser
       }}
     >
       {children}

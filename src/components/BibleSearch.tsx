@@ -28,7 +28,8 @@ export const BibleSearch: React.FC = () => {
     setSelectedVerseForReader,
     setCurrentView,
     toggleBookmark,
-    isBookmarked: isVerseBookmarked,
+    isVerseBookmarked,
+    isBookmarked: isBookmarkedFn,
     setIsAiModalOpen,
     setAiInitialPrompt
   } = useApp();
@@ -206,7 +207,12 @@ export const BibleSearch: React.FC = () => {
           </div>
         ) : (
           searchResults.map((verse) => {
-            const isBookmarked = isVerseBookmarked(verse.id);
+            const isBookmarked =
+              typeof isVerseBookmarked === 'function'
+                ? isVerseBookmarked(verse.id)
+                : typeof isBookmarkedFn === 'function'
+                ? isBookmarkedFn(verse.id)
+                : false;
             return (
               <div
                 key={verse.id}

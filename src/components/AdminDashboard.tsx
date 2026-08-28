@@ -5,7 +5,7 @@
 
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { UserRole } from '../types';
+import { UserRole, RankTier, UserProfile } from '../types';
 import {
   ShieldAlert,
   Users,
@@ -45,7 +45,13 @@ import {
   MessageCircle,
   Volume2,
   ExternalLink,
-  RefreshCw
+  RefreshCw,
+  Trophy,
+  Award,
+  Crown,
+  Medal,
+  Flame,
+  Edit
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -66,9 +72,11 @@ import confetti from 'canvas-confetti';
 export type AdminTabId =
   | 'DASHBOARD'
   | 'USERS'
+  | 'RANKING'
   | 'POSTS'
   | 'COMMENTS'
   | 'PRAYERS'
+  | 'ADS'
   | 'REPORTS'
   | 'BIBLE'
   | 'AUDIO_BIBLE'
@@ -91,6 +99,8 @@ export const AdminDashboard: React.FC = () => {
     currentUser,
     users,
     updateUserRole,
+    updateUserRank,
+    awardUserBadge,
     toggleUserBan,
     adminSettings,
     updateAdminSettings,
@@ -121,11 +131,42 @@ export const AdminDashboard: React.FC = () => {
     addNotification,
     conversations,
     sendMessage,
-    setCurrentView
+    setCurrentView,
+    ads,
+    addAd,
+    deleteAd,
+    toggleAdStatus,
+    isAdminAuthenticated,
+    adminCredentials,
+    updateAdminCredentials,
+    adminLogin,
+    adminLogout
   } = useApp();
+
+  const [loginUsername, setLoginUsername] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [showLoginPass, setShowLoginPass] = useState(false);
+
+  // Security Credentials Update state
+  const [newAdminUser, setNewAdminUser] = useState(adminCredentials?.username || 'NIYOSARA');
+  const [newAdminPass, setNewAdminPass] = useState('');
+  const [confirmAdminPass, setConfirmAdminPass] = useState('');
+  const [credStatusMsg, setCredStatusMsg] = useState('');
+  const [credErrorMsg, setCredErrorMsg] = useState('');
 
   const [activeAdminTab, setActiveAdminTab] = useState<AdminTabId>('DASHBOARD');
   const [adminSearch, setAdminSearch] = useState('');
+
+  // Ad creation state
+  const [newAdTitle, setNewAdTitle] = useState('');
+  const [newAdDesc, setNewAdDesc] = useState('');
+  const [newAdImage, setNewAdImage] = useState('');
+  const [newAdBadge, setNewAdBadge] = useState('ITANGAZO');
+  const [newAdLink, setNewAdLink] = useState('');
+  const [newAdPhone, setNewAdPhone] = useState('+250 788 123 456');
+  const [newAdSponsor, setNewAdSponsor] = useState('Rev. Sara NIYIGENA & Ubuyobozi');
+  const [newAdPlacement, setNewAdPlacement] = useState<'BANNER' | 'FEED' | 'BIBLE' | 'SIDEBAR'>('FEED');
 
   // CMS state
   const [heroHeading, setHeroHeading] = useState(adminSettings.heroHeading);
@@ -141,6 +182,14 @@ export const AdminDashboard: React.FC = () => {
   // User search & filter
   const [userSearch, setUserSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('ALL');
+
+  // Ranking Admin Management state
+  const [adminSelectedUser, setAdminSelectedUser] = useState<UserProfile | null>(null);
+  const [adminRankScore, setAdminRankScore] = useState<number>(1000);
+  const [adminRankLevel, setAdminRankLevel] = useState<number>(5);
+  const [adminRankTier, setAdminRankTier] = useState<RankTier>('GOLD');
+  const [adminNewBadge, setAdminNewBadge] = useState<string>('');
+  const [adminEndorsementText, setAdminEndorsementText] = useState<string>('');
 
   // AI Devotional Draft tool state
   const [aiDraftTopic, setAiDraftTopic] = useState('Kwizera no Kudacika Intege');
@@ -302,13 +351,15 @@ export const AdminDashboard: React.FC = () => {
     { name: 'Ibindi (Other)', value: 10, color: '#6366F1' }
   ];
 
-  // All 21 navigation items matching user's exact tree
+  // All 23 navigation items matching user's exact tree
   const adminNavItems: { id: AdminTabId; label: string; icon: any; count?: number; category: string }[] = [
     { id: 'DASHBOARD', label: '📊 Dashboard', icon: BarChart3, category: 'Main' },
     { id: 'USERS', label: '👥 Users', icon: Users, count: (users || []).length, category: 'Community' },
+    { id: 'RANKING', label: '🏆 Rankings & Badges', icon: Trophy, count: (users || []).length, category: 'Community' },
     { id: 'POSTS', label: '📝 Posts', icon: FileText, count: (posts || []).length, category: 'Content' },
     { id: 'COMMENTS', label: '💬 Comments', icon: MessageSquare, count: (comments || []).length, category: 'Content' },
     { id: 'PRAYERS', label: '🙏 Prayer Requests', icon: HeartHandshake, count: (prayerRequests || []).length, category: 'Ministry' },
+    { id: 'ADS', label: '📢 Ads & Amatangazo', icon: Share2, count: (ads || []).length, category: 'Marketing' },
     { id: 'REPORTS', label: '🚨 Reports', icon: Flag, count: (reports || []).filter((r) => r.status === 'pending').length, category: 'Moderation' },
     { id: 'BIBLE', label: '📖 Bible', icon: BookOpen, category: 'Scripture' },
     { id: 'AUDIO_BIBLE', label: '🎧 Audio Bible', icon: Headphones, count: (audioTracks || []).length, category: 'Scripture' },
@@ -342,6 +393,101 @@ export const AdminDashboard: React.FC = () => {
     );
   });
 
+  // Admin authentication gate (Strict for NIYOSARA / User@2026)
+  if (!isAdminAuthenticated) {
+    return (
+      <div className="max-w-md mx-auto my-12 p-6 sm:p-8 bg-white dark:bg-[#0A182E] rounded-3xl border border-amber-500/30 shadow-2xl space-y-6 text-center">
+        <div className="w-16 h-16 rounded-3xl bg-[#123A73]/10 dark:bg-amber-400/10 border border-amber-500/30 flex items-center justify-center mx-auto text-amber-500 shadow-inner">
+          <Lock className="h-8 w-8" />
+        </div>
+
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-500/20">
+            <ShieldAlert className="h-3.5 w-3.5" />
+            <span>Igenzura ry'Ubuyobozi Bukuru</span>
+          </div>
+          <h2 className="text-2xl font-black font-serif text-slate-900 dark:text-white">
+            Kwinjira Muri Admin Suite
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Uyu mwanya wafunzwe ku buryo winjirwamo na <strong>Rev. Sara NIYIGENA</strong> gusa ukoresheje Username na Password byihariye.
+          </p>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setLoginError('');
+            const res = adminLogin(loginUsername, loginPassword);
+            if (!res.success) {
+              setLoginError(res.message);
+            }
+          }}
+          className="space-y-4 text-left"
+        >
+          {loginError && (
+            <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>{loginError}</span>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              Username y'Ubuyobozi
+            </label>
+            <input
+              type="text"
+              value={loginUsername}
+              onChange={(e) => setLoginUsername(e.target.value)}
+              placeholder="Injiza Username..."
+              required
+              autoComplete="username"
+              className="w-full px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              Ijambobanga (Password)
+            </label>
+            <div className="relative">
+              <input
+                type={showLoginPass ? 'text' : 'password'}
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder="••••••••"
+                required
+                autoComplete="current-password"
+                className="w-full px-4 py-2.5 pr-10 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+              />
+              <button
+                type="button"
+                onClick={() => setShowLoginPass(!showLoginPass)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs"
+              >
+                <Eye className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2"
+          >
+            <Lock className="h-4 w-4" />
+            <span>Fungura Admin Dashboard</span>
+          </button>
+        </form>
+
+        <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px] text-slate-400 flex items-center justify-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-emerald-500" />
+          <span>GUTABARWAKWANGE 256-bit Secure Portal</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-24">
       {/* Admin Portal Header */}
@@ -364,6 +510,14 @@ export const AdminDashboard: React.FC = () => {
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
             System 100% Operational
           </span>
+          <button
+            onClick={() => adminLogout()}
+            className="px-3.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-xs font-bold transition-all flex items-center gap-1.5"
+            title="Funga umwanya wa Admin"
+          >
+            <Lock className="h-3.5 w-3.5" />
+            <span>Funga Admin</span>
+          </button>
           <button
             onClick={() => setCurrentView('feed')}
             className="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all flex items-center gap-1.5"
@@ -509,7 +663,7 @@ export const AdminDashboard: React.FC = () => {
                 <span>Abakoresha bose (User Management & Roles)</span>
               </h3>
               <p className="text-xs text-slate-500">
-                Genzura inshingano z'abakoresha (Roles), shyiraho abashumba, abayobozi b'amasengesho cyangwa guhagarika umukoresha (Ban).
+                Genzura inshingano z'abakoresha (Roles), amanota y'umurava (Points), tiers, ibihembo (Badges), cyangwa guhagarika umukoresha (Ban).
               </p>
             </div>
 
@@ -527,8 +681,11 @@ export const AdminDashboard: React.FC = () => {
                 className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold focus:outline-none"
               >
                 <option value="ALL">Roles Zose</option>
+                <option value="SUPER_ADMIN">SUPER ADMIN</option>
                 <option value="ADMIN">ADMIN</option>
                 <option value="PASTOR">PASTOR</option>
+                <option value="EVANGELIST">EVANGELIST</option>
+                <option value="CONTENT_MANAGER">CONTENT MANAGER</option>
                 <option value="PRAYER_WARRIOR">PRAYER WARRIOR</option>
                 <option value="MODERATOR">MODERATOR</option>
                 <option value="MEMBER">MEMBER</option>
@@ -543,6 +700,7 @@ export const AdminDashboard: React.FC = () => {
                   <th className="p-3">Umukoresha</th>
                   <th className="p-3">Itorero</th>
                   <th className="p-3">Inshingano (Role)</th>
+                  <th className="p-3">Urwego & Amanota</th>
                   <th className="p-3">Imiterere (Status)</th>
                   <th className="p-3 text-right">Igikorwa</th>
                 </tr>
@@ -569,9 +727,24 @@ export const AdminDashboard: React.FC = () => {
                         <option value="MEMBER">MEMBER</option>
                         <option value="PRAYER_WARRIOR">PRAYER WARRIOR</option>
                         <option value="PASTOR">PASTOR</option>
+                        <option value="EVANGELIST">EVANGELIST</option>
+                        <option value="CONTENT_MANAGER">CONTENT MANAGER</option>
                         <option value="MODERATOR">MODERATOR</option>
                         <option value="ADMIN">ADMIN</option>
+                        <option value="SUPER_ADMIN">SUPER ADMIN</option>
                       </select>
+                    </td>
+                    <td className="p-3">
+                      <div className="space-y-0.5">
+                        <span className="font-black text-amber-600 dark:text-amber-400 text-xs">
+                          {u.rankScore || 1000} pts
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <span className="text-[9px] px-1.5 py-0.2 rounded font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            {u.rankTier || 'GOLD'} • Lvl {u.rankLevel || 5}
+                          </span>
+                        </div>
+                      </div>
                     </td>
                     <td className="p-3">
                       {u.isBanned ? (
@@ -585,21 +758,236 @@ export const AdminDashboard: React.FC = () => {
                       )}
                     </td>
                     <td className="p-3 text-right">
-                      <button
-                        onClick={() => toggleUserBan(u.id)}
-                        className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                          u.isBanned
-                            ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                            : 'bg-rose-600/10 text-rose-600 hover:bg-rose-600 hover:text-white'
-                        }`}
-                      >
-                        {u.isBanned ? 'Kura kuri Ban' : 'Hagarika (Ban)'}
-                      </button>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          onClick={() => {
+                            setAdminSelectedUser(u);
+                            setAdminRankScore(u.rankScore || 1000);
+                            setAdminRankLevel(u.rankLevel || 5);
+                            setAdminRankTier(u.rankTier || 'GOLD');
+                            setAdminEndorsementText(u.adminEndorsement || '');
+                            setAdminNewBadge('');
+                            setActiveAdminTab('RANKING');
+                          }}
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/10 text-amber-600 hover:bg-amber-500 hover:text-slate-950 transition-colors"
+                        >
+                          Urwego (Rank)
+                        </button>
+                        <button
+                          onClick={() => toggleUserBan(u.id)}
+                          className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                            u.isBanned
+                              ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                              : 'bg-rose-600/10 text-rose-600 hover:bg-rose-600 hover:text-white'
+                          }`}
+                        >
+                          {u.isBanned ? 'Kura kuri Ban' : 'Hagarika (Ban)'}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 2B. 🏆 RANKING & BADGES MANAGEMENT */}
+      {/* ========================================================================= */}
+      {activeAdminTab === 'RANKING' && (
+        <div className="space-y-6">
+          <div className="bg-white dark:bg-[#0A182E] p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <Trophy className="h-5 w-5 text-amber-500" />
+                  <span>Gushyira Abantu ku Ntera (Admin Ranking & Badges System)</span>
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Shyiraho amanota y'umurava (Points), ibyiciro (Tiers: Champion, Diamond, Gold, Silver, Bronze), n'amashimwe (Badges & Endorsements).
+                </p>
+              </div>
+            </div>
+
+            {/* Ranking Editor Form */}
+            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 space-y-4">
+              <h4 className="font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                <Edit className="h-4 w-4 text-amber-500" />
+                <span>
+                  {adminSelectedUser
+                    ? `Guhindura Amanota & Igihembo bya: ${adminSelectedUser.name}`
+                    : 'Hitamo Umukoresha ushaka guhindurira Urwego:'}
+                </span>
+              </h4>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Hitamo Umukoresha:</label>
+                  <select
+                    value={adminSelectedUser?.id || ''}
+                    onChange={(e) => {
+                      const sel = users.find((u) => u.id === e.target.value);
+                      setAdminSelectedUser(sel || null);
+                      if (sel) {
+                        setAdminRankScore(sel.rankScore || 1000);
+                        setAdminRankLevel(sel.rankLevel || 5);
+                        setAdminRankTier(sel.rankTier || 'GOLD');
+                        setAdminEndorsementText(sel.adminEndorsement || '');
+                      }
+                    }}
+                    className="w-full p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-bold"
+                  >
+                    <option value="">-- Hitamo Umukoresha --</option>
+                    {users.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name} ({u.role}) - {u.rankScore || 1000} pts
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Amanota y'Umurava (Points):</label>
+                  <input
+                    type="number"
+                    value={adminRankScore}
+                    onChange={(e) => setAdminRankScore(Number(e.target.value))}
+                    className="w-full p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-bold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Urwego (Level 1-10):</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="10"
+                    value={adminRankLevel}
+                    onChange={(e) => setAdminRankLevel(Number(e.target.value))}
+                    className="w-full p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-bold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Icyiciro (Rank Tier):</label>
+                  <select
+                    value={adminRankTier}
+                    onChange={(e) => setAdminRankTier(e.target.value as RankTier)}
+                    className="w-full p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-bold"
+                  >
+                    <option value="CHAMPION">👑 CHAMPION</option>
+                    <option value="DIAMOND">💎 DIAMOND</option>
+                    <option value="GOLD">🥇 GOLD</option>
+                    <option value="SILVER">🥈 SILVER</option>
+                    <option value="BRONZE">🥉 BRONZE</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Ongeraho Igihembo (New Badge):</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="urugero: 🌟 Top Evangelist, 🙏 Prayer Giant..."
+                      value={adminNewBadge}
+                      onChange={(e) => setAdminNewBadge(e.target.value)}
+                      className="w-full p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (adminSelectedUser && adminNewBadge.trim()) {
+                          awardUserBadge(adminSelectedUser.id, adminNewBadge.trim());
+                          setAdminNewBadge('');
+                          confetti({ particleCount: 30 });
+                        }
+                      }}
+                      className="px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold whitespace-nowrap hover:bg-amber-400"
+                    >
+                      Tanga Badge
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Icyemezo cy'Ubuyobozi (Admin Endorsement):</label>
+                  <input
+                    type="text"
+                    value={adminEndorsementText}
+                    onChange={(e) => setAdminEndorsementText(e.target.value)}
+                    placeholder="urugero: Yatsindiye igihembo cy'umurava mu masengesho..."
+                    className="w-full p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (adminSelectedUser) {
+                      const existingBadges = [...(adminSelectedUser.badges || [])];
+                      if (adminNewBadge.trim() && !existingBadges.includes(adminNewBadge.trim())) {
+                        existingBadges.push(adminNewBadge.trim());
+                      }
+                      updateUserRank(adminSelectedUser.id, {
+                        rankScore: adminRankScore,
+                        rankLevel: adminRankLevel,
+                        rankTier: adminRankTier,
+                        badges: existingBadges,
+                        adminEndorsement: adminEndorsementText
+                      });
+                      confetti({ particleCount: 50 });
+                      setAdminNewBadge('');
+                    }
+                  }}
+                  disabled={!adminSelectedUser}
+                  className="px-6 py-2.5 rounded-2xl bg-[#123A73] dark:bg-amber-400 text-white dark:text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-90 disabled:opacity-50 transition-all flex items-center gap-2"
+                >
+                  <Trophy className="h-4 w-4" />
+                  <span>Bika Urwego rw'Umukoresha</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Current Top Ranked Users Summary */}
+            <div className="space-y-2 pt-2">
+              <h4 className="font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Urutonde rw'Amanota y'Ubu (Live Rankings Overview):
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                {[...users]
+                  .sort((a, b) => (b.rankScore || 1000) - (a.rankScore || 1000))
+                  .map((u, index) => (
+                    <div
+                      key={u.id}
+                      className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shadow-xs"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span className={`h-6 w-6 rounded-lg text-xs font-black flex items-center justify-center ${
+                          index === 0 ? 'bg-amber-400 text-slate-950' : index === 1 ? 'bg-slate-300 text-slate-900' : index === 2 ? 'bg-amber-700 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                        }`}>
+                          #{index + 1}
+                        </span>
+                        <img src={u.avatar} alt={u.name} className="h-9 w-9 rounded-xl object-cover border" />
+                        <div>
+                          <p className="font-bold text-xs text-slate-900 dark:text-white truncate max-w-[120px]">{u.name}</p>
+                          <p className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold">{u.role}</p>
+                        </div>
+                      </div>
+
+                      <div className="text-right">
+                        <span className="font-black text-xs text-amber-600 dark:text-amber-400 block">{u.rankScore || 1000} pts</span>
+                        <span className="text-[9px] text-slate-400 font-bold">{u.rankTier || 'GOLD'}</span>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -749,6 +1137,271 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 📢 ADS & AMATANGAZO */}
+      {/* ========================================================================= */}
+      {activeAdminTab === 'ADS' && (
+        <div className="space-y-6">
+          {/* Create New Ad Card */}
+          <div className="bg-white dark:bg-[#0A182E] p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <Share2 className="h-5 w-5 text-amber-500" />
+                  <span>Ongeraho Itangazo Rishya (Create New Ad / Announcement)</span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Shyiramo ifoto ya upload, ubutumwa, numero ya terefoni n'aho itangazo rigaragara.
+                </p>
+              </div>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newAdTitle.trim()) return;
+                addAd({
+                  title: newAdTitle,
+                  description: newAdDesc,
+                  imageUrl:
+                    newAdImage ||
+                    'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&auto=format&fit=crop&q=80',
+                  badgeText: newAdBadge,
+                  linkUrl: newAdLink || '#',
+                  phoneNumber: newAdPhone,
+                  sponsorName: newAdSponsor,
+                  placement: newAdPlacement,
+                  isActive: true
+                });
+                setNewAdTitle('');
+                setNewAdDesc('');
+                setNewAdImage('');
+                setNewAdLink('');
+                confetti({ particleCount: 40 });
+              }}
+              className="space-y-4 pt-2"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Umutwe w'Itangazo (Title) *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newAdTitle}
+                    onChange={(e) => setNewAdTitle(e.target.value)}
+                    placeholder="urugero: Igiterane cy'Ubutumwa Bwiza i Kigali"
+                    className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Badge Text (Icyapa)
+                  </label>
+                  <input
+                    type="text"
+                    value={newAdBadge}
+                    onChange={(e) => setNewAdBadge(e.target.value)}
+                    placeholder="ITANGAZO / IGITERANE / SPECIAL"
+                    className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Ibisobanuro by'Itangazo (Description)
+                </label>
+                <textarea
+                  rows={2}
+                  value={newAdDesc}
+                  onChange={(e) => setNewAdDesc(e.target.value)}
+                  placeholder="Andika amakuru arambuye y'itangazo, aho bizabera, n'ibindi..."
+                  className="w-full px-3.5 py-2 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                />
+              </div>
+
+              {/* Photo Upload Section */}
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                    <ImageIcon className="h-4 w-4 text-amber-500" />
+                    <span>Upload Ifoto y'Itangazo (Photo Upload)</span>
+                  </label>
+                  {newAdImage && (
+                    <button
+                      type="button"
+                      onClick={() => setNewAdImage('')}
+                      className="text-[11px] font-bold text-rose-500 hover:underline"
+                    >
+                      Kura ifoto
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-center gap-4">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          setNewAdImage(reader.result as string);
+                        };
+                        reader.readAsDataURL(file);
+                      }
+                    }}
+                    className="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#123A73] file:text-white hover:file:bg-[#1e4d94] dark:file:bg-amber-400 dark:file:text-slate-950 cursor-pointer"
+                  />
+
+                  {newAdImage && (
+                    <div className="relative h-16 w-28 rounded-xl overflow-hidden border border-amber-500/50 shadow-sm shrink-0">
+                      <img src={newAdImage} alt="Ad Preview" className="h-full w-full object-cover" />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Aho Rishyirwa (Placement)
+                  </label>
+                  <select
+                    value={newAdPlacement}
+                    onChange={(e) => setNewAdPlacement(e.target.value as any)}
+                    className="w-full px-3 py-2 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  >
+                    <option value="FEED">Hagati mu Butumwa (Feed)</option>
+                    <option value="BANNER">Hejuru Ku Rubuga (Banner)</option>
+                    <option value="BIBLE">Muri Bibiliya Yera (Bible Reader)</option>
+                    <option value="SIDEBAR">Mu Rubavu (Sidebar)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Terefoni (WhatsApp / Call)
+                  </label>
+                  <input
+                    type="text"
+                    value={newAdPhone}
+                    onChange={(e) => setNewAdPhone(e.target.value)}
+                    placeholder="+250 788 123 456"
+                    className="w-full px-3 py-2 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Uwatanze Itangazo (Sponsor)
+                  </label>
+                  <input
+                    type="text"
+                    value={newAdSponsor}
+                    onChange={(e) => setNewAdSponsor(e.target.value)}
+                    placeholder="Rev. Sara NIYIGENA"
+                    className="w-full px-3 py-2 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="submit"
+                  className="px-6 py-2.5 rounded-2xl bg-[#123A73] dark:bg-amber-400 hover:bg-[#0c2954] dark:hover:bg-amber-500 text-white dark:text-slate-950 text-xs font-black transition-all shadow-md flex items-center gap-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Shyiraho Itangazo Rishya</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* Existing Ads List */}
+          <div className="bg-white dark:bg-[#0A182E] p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <h3 className="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
+              <Radio className="h-5 w-5 text-amber-500" />
+              <span>Amatangazo Ariho Muri Aka Kanya ({ads.length})</span>
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {ads.map((ad) => (
+                <div
+                  key={ad.id}
+                  className={`p-4 rounded-2xl border transition-all space-y-3 ${
+                    ad.isActive
+                      ? 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60'
+                      : 'border-slate-200/60 dark:border-slate-800/40 bg-slate-50 dark:bg-slate-900/20 opacity-60'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={ad.imageUrl}
+                        alt={ad.title}
+                        className="h-14 w-20 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                      />
+                      <div>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="px-2 py-0.5 rounded text-[9px] font-black bg-amber-500 text-slate-950">
+                            {ad.badgeText}
+                          </span>
+                          <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-[#123A73]/10 dark:bg-amber-400/10 text-[#123A73] dark:text-amber-300">
+                            {ad.placement}
+                          </span>
+                        </div>
+                        <h4 className="font-bold text-xs text-slate-900 dark:text-white mt-1 line-clamp-1">
+                          {ad.title}
+                        </h4>
+                        <p className="text-[10px] text-slate-400">
+                          {ad.sponsorName} • {ad.phoneNumber}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">
+                    {ad.description}
+                  </p>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                    <span className="text-[10px] text-slate-400 font-semibold">
+                      👁️ {ad.clicksCount || 0} Clicks
+                    </span>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => toggleAdStatus(ad.id)}
+                        className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all ${
+                          ad.isActive
+                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                            : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
+                        }`}
+                      >
+                        {ad.isActive ? '✓ Birakora (Active)' : 'Wahagaritswe'}
+                      </button>
+
+                      <button
+                        onClick={() => deleteAd(ad.id)}
+                        className="p-1.5 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all"
+                        title="Siba itangazo"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
@@ -1482,30 +2135,134 @@ export const AdminDashboard: React.FC = () => {
       {/* 19. 🔐 SECURITY */}
       {/* ========================================================================= */}
       {activeAdminTab === 'SECURITY' && (
-        <div className="bg-white dark:bg-[#0A182E] p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
-          <h3 className="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
-            <Lock className="h-5 w-5 text-emerald-500" />
-            <span>Umutekano n'Uburenganzira (RBAC Security & Protection)</span>
-          </h3>
+        <div className="space-y-6">
+          <div className="bg-white dark:bg-[#0A182E] p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <h3 className="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
+              <Lock className="h-5 w-5 text-emerald-500" />
+              <span>Umutekano n'Uburenganzira (RBAC Security & Protection)</span>
+            </h3>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-2">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">Admin Privileges</span>
-              <p className="text-xs text-slate-500">Ubwicanyi, amatangazo, guhindura roles, no gusiba contente.</p>
-              <span className="text-[10px] font-bold text-emerald-600">✓ Fully Protected</span>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-2">
+                <span className="text-xs font-bold text-slate-900 dark:text-white">Super Admin Control</span>
+                <p className="text-xs text-slate-500">Ubwicanyi, amatangazo, guhindura roles, no gusiba contente.</p>
+                <span className="text-[10px] font-bold text-emerald-600">✓ Fully Protected (Rev. Sara NIYIGENA)</span>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-2">
+                <span className="text-xs font-bold text-slate-900 dark:text-white">Rate Limiting & Anti-Spam</span>
+                <p className="text-xs text-slate-500">Gukumira ibitekerezo byinshi cyangwa spam posts.</p>
+                <span className="text-[10px] font-bold text-emerald-600">✓ Active</span>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-2">
+                <span className="text-xs font-bold text-slate-900 dark:text-white">Session Security</span>
+                <p className="text-xs text-slate-500">Secure localStorage with fallback verification.</p>
+                <span className="text-[10px] font-bold text-emerald-600">✓ Enforced</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Master Admin Credentials Management Card */}
+          <div className="bg-white dark:bg-[#0A182E] p-6 rounded-3xl border border-amber-500/30 shadow-sm space-y-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <ShieldCheck className="h-5 w-5 text-amber-500" />
+                  <span>Guhindura Imyirondoro ya Super Admin (Master Admin Credentials)</span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  Aha niho wenyine (Rev. Sara NIYIGENA) ushobora guhindura Username na Password by'Ubuyobozi Bukuru.
+                </p>
+              </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-2">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">Rate Limiting & Anti-Spam</span>
-              <p className="text-xs text-slate-500">Gukumira ibitekerezo byinshi cyangwa spam posts.</p>
-              <span className="text-[10px] font-bold text-emerald-600">✓ Active</span>
-            </div>
+            {credStatusMsg && (
+              <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center gap-2">
+                <CheckCircle className="h-4 w-4 shrink-0" />
+                <span>{credStatusMsg}</span>
+              </div>
+            )}
 
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-2">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">Session Security</span>
-              <p className="text-xs text-slate-500">Secure localStorage with fallback verification.</p>
-              <span className="text-[10px] font-bold text-emerald-600">✓ Enforced</span>
-            </div>
+            {credErrorMsg && (
+              <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>{credErrorMsg}</span>
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setCredErrorMsg('');
+                setCredStatusMsg('');
+
+                if (newAdminPass && newAdminPass !== confirmAdminPass) {
+                  setCredErrorMsg('Amagambo banga (Passwords) ntabwo ahura.');
+                  return;
+                }
+
+                const res = updateAdminCredentials(newAdminUser, newAdminPass || 'User@2026');
+                if (res.success) {
+                  setCredStatusMsg(res.message);
+                  setNewAdminPass('');
+                  setConfirmAdminPass('');
+                } else {
+                  setCredErrorMsg(res.message);
+                }
+              }}
+              className="grid grid-cols-1 md:grid-cols-3 gap-4"
+            >
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Username Nshya
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newAdminUser}
+                  onChange={(e) => setNewAdminUser(e.target.value)}
+                  placeholder="NIYOSARA"
+                  className="w-full px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Ijambobanga Rishya (Password)
+                </label>
+                <input
+                  type="password"
+                  value={newAdminPass}
+                  onChange={(e) => setNewAdminPass(e.target.value)}
+                  placeholder="Ijambobanga rishya..."
+                  className="w-full px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Emeza Ijambobanga (Confirm Password)
+                </label>
+                <input
+                  type="password"
+                  value={confirmAdminPass}
+                  onChange={(e) => setConfirmAdminPass(e.target.value)}
+                  placeholder="Subiramo ijambobanga..."
+                  className="w-full px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                />
+              </div>
+
+              <div className="md:col-span-3 flex justify-end">
+                <button
+                  type="submit"
+                  className="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-black text-xs uppercase tracking-wider shadow-md transition-all flex items-center gap-2"
+                >
+                  <Lock className="h-4 w-4" />
+                  <span>Hindura Imyirondoro ya Admin</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
